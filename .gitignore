@@ -60,3 +60,5 @@ hindsight-integrations/_drafts/
 # CHANGELOG.md
 
 blog-post*
+# Local-only plan + scratch directory (not part of the repo)
+docs/

@@ -2152,6 +2152,12 @@ export type MemoryItem = {
    */
   tags?: Array<string> | null;
   /**
+   * Receipt Uri
+   *
+   * Optional URI referencing a security receipt for this memory item.
+   */
+  receipt_uri?: string | null;
+  /**
    * ObservationScopes
    *
    * How to scope observations during consolidation. 'per_tag' runs one consolidation pass per individual tag, creating separate observations for each tag. 'combined' (default) runs a single pass with all tags together. A list of tag lists runs one pass per inner list, giving full control over which combinations to use.
@@ -2673,6 +2679,12 @@ export type RecallRequest = {
    * Compound tag filter using boolean groups. Groups in the list are AND-ed. Each group is a leaf {tags, match} or compound {and: [...]}, {or: [...]}, {not: ...}.
    */
   tag_groups?: Array<TagGroupLeaf | TagGroupAndInput | TagGroupOrInput | TagGroupNotInput> | null;
+  /**
+   * Include Quarantined
+   *
+   * When True, recall also surfaces rows whose status != 'active' (Memory Defense quarantine).
+   */
+  include_quarantined?: boolean;
 };
 
 /**
@@ -2777,6 +2789,10 @@ export type RecallResult = {
    * Source Fact Ids
    */
   source_fact_ids?: Array<string> | null;
+  /**
+   * Status
+   */
+  status?: string | null;
 };
 
 /**

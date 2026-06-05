@@ -62,6 +62,7 @@ BACKUP_TABLES = [
     "audit_log",
     "llm_requests",
     "graph_maintenance_queue",
+    "security_events",
 ]
 
 MANIFEST_VERSION = "1"

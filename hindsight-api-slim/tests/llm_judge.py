@@ -84,7 +84,7 @@ async def evaluate(
                 "content": (
                     "You are a test evaluation judge. Given a response and evaluation criteria, "
                     "determine whether the response meets the criteria. "
-                    "Respond with JSON: {\"meets_criteria\": true/false, \"reasoning\": \"brief explanation\"}"
+                    'Respond with JSON: {"meets_criteria": true/false, "reasoning": "brief explanation"}'
                 ),
             },
             {

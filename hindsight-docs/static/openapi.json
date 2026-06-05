@@ -9092,6 +9092,18 @@
             "title": "Tags",
             "description": "Optional tags for visibility scoping. Memories with tags can be filtered during recall."
           },
+          "receipt_uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Uri",
+            "description": "Optional URI referencing a security receipt for this memory item."
+          },
           "observation_scopes": {
             "anyOf": [
               {
@@ -10137,6 +10149,12 @@
             ],
             "title": "Tag Groups",
             "description": "Compound tag filter using boolean groups. Groups in the list are AND-ed. Each group is a leaf {tags, match} or compound {and: [...]}, {or: [...]}, {not: ...}."
+          },
+          "include_quarantined": {
+            "type": "boolean",
+            "title": "Include Quarantined",
+            "description": "When True, recall also surfaces rows whose status != 'active' (Memory Defense quarantine).",
+            "default": false
           }
         },
         "type": "object",
@@ -10423,6 +10441,17 @@
               }
             ],
             "title": "Source Fact Ids"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
           }
         },
         "type": "object",
