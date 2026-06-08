@@ -26,7 +26,7 @@ from alembic import context, op
 from hindsight_api.alembic._dialect import run_for_dialect
 
 revision: str = "c9a1b2d3e4f5"
-down_revision: str | Sequence[str] | None = "a7b8c9d0e1f2"
+down_revision: str | Sequence[str] | None = "e5f6a7b8c9d0"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
