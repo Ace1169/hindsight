@@ -1258,7 +1258,10 @@
     "editFieldOccurredStart": "Occurred start",
     "editFieldOccurredEnd": "Occurred end",
     "editFieldContext": "Context",
-    "editedBadge": "Edited"
+    "editedBadge": "Edited",
+    "editFieldEntities": "Entities",
+    "editEntityPlaceholder": "Add entity…",
+    "editEntityRemove": "Remove {entity}"
   },
   "documentChunkModal": {
     "documentTitle": "文档详情",

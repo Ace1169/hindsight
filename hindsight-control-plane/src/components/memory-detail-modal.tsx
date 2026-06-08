@@ -151,6 +151,7 @@ export function MemoryDetailModal({
         occurredStart: fields.occurredStart,
         occurredEnd: fields.occurredEnd,
         factType: fields.factType,
+        entities: fields.entities,
       });
       const data = await client.getMemory(memory.id, currentBank);
       setMemory(data);

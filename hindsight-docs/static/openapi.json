@@ -11829,6 +11829,21 @@
             "title": "Fact Type",
             "description": "Reclassify the fact: 'world' or 'experience'. Omit to leave unchanged."
           },
+          "entities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entities",
+            "description": "Replace the fact's entities. Names are resolved/find-or-created the same way retain does; '[]' detaches all entities. Omit to leave unchanged."
+          },
           "state": {
             "anyOf": [
               {

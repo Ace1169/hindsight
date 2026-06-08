@@ -1428,6 +1428,11 @@ class UpdateMemoryRequest(BaseModel):
         default=None,
         description="Reclassify the fact: 'world' or 'experience'. Omit to leave unchanged.",
     )
+    entities: list[str] | None = Field(
+        default=None,
+        description="Replace the fact's entities. Names are resolved/find-or-created "
+        "the same way retain does; '[]' detaches all entities. Omit to leave unchanged.",
+    )
     state: str | None = Field(
         default=None,
         description="Curation state: 'invalidated' to soft-retire the memory "
@@ -1443,7 +1448,15 @@ class UpdateMemoryRequest(BaseModel):
     def _require_an_edit(self) -> "UpdateMemoryRequest":
         if all(
             v is None
-            for v in (self.text, self.context, self.occurred_start, self.occurred_end, self.fact_type, self.state)
+            for v in (
+                self.text,
+                self.context,
+                self.occurred_start,
+                self.occurred_end,
+                self.fact_type,
+                self.entities,
+                self.state,
+            )
         ):
             raise ValueError("Provide at least one field to update.")
         if self.state is not None and self.state not in ("valid", "invalidated"):
@@ -3331,6 +3344,7 @@ def _register_routes(app: FastAPI):
                 occurred_start=request.occurred_start,
                 occurred_end=request.occurred_end,
                 new_fact_type=request.fact_type,
+                entities=request.entities,
                 state=request.state,
                 reason=request.reason,
                 request_context=request_context,

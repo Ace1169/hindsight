@@ -5699,6 +5699,7 @@ class MemoryEngine(MemoryEngineInterface):
         occurred_start: str | None = None,
         occurred_end: str | None = None,
         new_fact_type: str | None = None,
+        entities: list[str] | None = None,
         state: str | None = None,
         reason: str | None = None,
         request_context: "RequestContext",
@@ -5711,10 +5712,17 @@ class MemoryEngine(MemoryEngineInterface):
         graph queries therefore need no state predicate.
 
         - **Edit** (``text``/``context``/``occurred_start``/``occurred_end``/
-          ``new_fact_type``): correct what the LLM extracted. Re-embeds (text +
-          dates feed the embedding), drops derived observations + links, and
-          re-consolidates. For date/context fields, ``""`` clears to NULL and
-          ``None`` leaves unchanged; ``new_fact_type`` must be world/experience.
+          ``new_fact_type``/``entities``): correct what the LLM extracted.
+          Re-embeds (text + dates + entities feed the embedding), drops derived
+          observations + links, and re-consolidates. For date/context fields,
+          ``""`` clears to NULL and ``None`` leaves unchanged; ``new_fact_type``
+          must be world/experience. ``entities`` (when not None) replaces the
+          unit's entity set: names are resolved/find-or-created via the same
+          resolver retain uses, ``unit_entities`` + cooccurrence are rebuilt, and
+          ``[]`` detaches all entities. Entities orphaned by the swap, and any
+          now-stale cooccurrence rows, are reclaimed by the graph-maintenance
+          sweep that this edit submits (entity edges live in ``unit_entities``,
+          not ``memory_links``, so there is nothing to relink directly).
         - **Invalidate** (``state='invalidated'``): move the row to the archive
           (cascade-pruning its links/entity associations and re-deriving dependent
           observations). The embedding + an entity-id snapshot travel with it.
@@ -5735,6 +5743,19 @@ class MemoryEngine(MemoryEngineInterface):
             raise ValueError("text must not be empty.")
         if new_fact_type is not None and new_fact_type not in ("world", "experience"):
             raise ValueError(f"Invalid fact_type '{new_fact_type}': expected 'world' or 'experience'.")
+        # Normalize the entity list up front: drop blanks/whitespace and de-dup
+        # case-insensitively (the resolver would coalesce these anyway). A
+        # provided-but-empty list means "detach all entities"; None means leave
+        # the unit's entities untouched.
+        new_entities: list[str] | None = None
+        if entities is not None:
+            seen_names: set[str] = set()
+            new_entities = []
+            for name in entities:
+                cleaned = name.strip()
+                if cleaned and cleaned.lower() not in seen_names:
+                    seen_names.add(cleaned.lower())
+                    new_entities.append(cleaned)
 
         def _parse_edit_date(value: str | None) -> datetime | None:
             # "" clears to NULL; an ISO date/datetime parses (UTC if naive).
@@ -5752,6 +5773,14 @@ class MemoryEngine(MemoryEngineInterface):
 
         backend = await self._get_backend()
         from .graph_maintenance import enqueue_relink_victims
+        from .retain.link_utils import resolve_entities_only
+
+        # Resolve the bank's entity-label taxonomy once when re-resolving entities,
+        # so corrected entities are matched with the same rules retain uses.
+        entity_labels = None
+        if new_entities is not None:
+            edit_config = await self._config_resolver.resolve_full_config(bank_id, request_context)
+            entity_labels = getattr(edit_config, "entity_labels", None)
 
         mu = fq_table("memory_units")
         arch = fq_table("invalidated_memory_units")
@@ -5791,8 +5820,10 @@ class MemoryEngine(MemoryEngineInterface):
 
                 collist = await self._memory_unit_columns(conn)
 
-                # --- Edit fields (live rows only): text / context / dates / fact_type ---
-                doing_edit = any(v is not None for v in (text, context, occurred_start, occurred_end, new_fact_type))
+                # --- Edit fields (live rows only): text / context / dates / fact_type / entities ---
+                doing_edit = any(
+                    v is not None for v in (text, context, occurred_start, occurred_end, new_fact_type)
+                ) or (new_entities is not None)
                 if doing_edit:
                     if not live:
                         raise ValueError("Cannot edit an invalidated memory; revert it to 'valid' first.")
@@ -5806,6 +5837,33 @@ class MemoryEngine(MemoryEngineInterface):
                     # event_date (NOT NULL, legacy single date + used by temporal links)
                     # tracks the occurred start when it's set.
                     new_event_date = new_occ_start or live["event_date"]
+
+                    # Rebuild the unit's entity set FIRST, so the re-embed below picks
+                    # up the corrected canonical names. Reuses retain's resolver
+                    # (find-or-create + cooccurrence) rather than touching entities
+                    # directly. Orphaned entities + stale cooccurrence are swept by
+                    # the graph-maintenance run this edit submits.
+                    if new_entities is not None:
+                        entity_date = new_occ_start or live["mentioned_at"]
+                        _resolved_ids, _e2u, unit_to_entity_ids = await resolve_entities_only(
+                            self.entity_resolver,
+                            conn,
+                            bank_id,
+                            [str(memory_uuid)],
+                            [new_text],
+                            new_context or "",
+                            [entity_date],
+                            [[{"text": name, "type": "CONCEPT"} for name in new_entities]],
+                            entity_labels=entity_labels,
+                        )
+                        await conn.execute(f"DELETE FROM {ue} WHERE unit_id = $1", str(memory_uuid))
+                        resolved_for_unit = unit_to_entity_ids.get(str(memory_uuid), [])
+                        if resolved_for_unit:
+                            await self.entity_resolver.link_units_to_entities_batch(
+                                [(str(memory_uuid), eid, entity_date) for eid in resolved_for_unit],
+                                conn=conn,
+                            )
+
                     ent_rows = await conn.fetch(
                         f"SELECT e.canonical_name FROM {ue} ue JOIN {ent} e ON ue.entity_id = e.id "
                         f"WHERE ue.unit_id = $1",

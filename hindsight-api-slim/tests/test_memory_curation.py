@@ -323,6 +323,69 @@ class TestEdit:
         await memory.delete_bank(bank_id, request_context=request_context)
 
     @pytest.mark.asyncio
+    async def test_edit_replaces_entities(self, memory: MemoryEngine, request_context: RequestContext):
+        bank_id = f"test-curation-editent-{uuid.uuid4().hex[:8]}"
+        await _ensure_bank(memory, bank_id, request_context)
+
+        pool = await memory._get_pool()
+        async with pool.acquire() as conn:
+            m1 = await _insert_memory(conn, memory, bank_id, "Alice met Bob in Paris.")
+            # Pre-link a wrong entity the LLM extracted.
+            wrong = await _insert_entity(conn, bank_id, "Carol")
+            await _link_entity(conn, m1, wrong)
+
+        with (
+            patch.object(memory, "submit_async_consolidation", new=AsyncMock()),
+            patch.object(memory, "submit_async_graph_maintenance", new=AsyncMock()),
+        ):
+            # Correct the entity set: drop Carol, attach Alice + Bob.
+            result = await memory.update_memory_unit(
+                bank_id,
+                str(m1),
+                entities=["Alice", "Bob"],
+                request_context=request_context,
+            )
+
+        assert result is not None
+        assert set(result["entities"]) == {"Alice", "Bob"}
+        assert result["edited_at"] is not None, "entity edit records the user-modified marker"
+        async with pool.acquire() as conn:
+            names = await conn.fetch(
+                "SELECT e.canonical_name FROM unit_entities ue "
+                "JOIN entities e ON e.id = ue.entity_id WHERE ue.unit_id = $1",
+                m1,
+            )
+            assert {r["canonical_name"] for r in names} == {"Alice", "Bob"}, "unit_entities rebuilt"
+            assert wrong not in await _entity_ids_for(conn, m1), "wrong entity detached"
+
+        await memory.delete_bank(bank_id, request_context=request_context)
+
+    @pytest.mark.asyncio
+    async def test_edit_empty_entities_detaches_all(self, memory: MemoryEngine, request_context: RequestContext):
+        bank_id = f"test-curation-editent0-{uuid.uuid4().hex[:8]}"
+        await _ensure_bank(memory, bank_id, request_context)
+
+        pool = await memory._get_pool()
+        async with pool.acquire() as conn:
+            m1 = await _insert_memory(conn, memory, bank_id, "A fact with a spurious entity.")
+            e = await _insert_entity(conn, bank_id, "Spurious")
+            await _link_entity(conn, m1, e)
+
+        with (
+            patch.object(memory, "submit_async_consolidation", new=AsyncMock()),
+            patch.object(memory, "submit_async_graph_maintenance", new=AsyncMock()),
+        ):
+            result = await memory.update_memory_unit(
+                bank_id, str(m1), entities=[], request_context=request_context
+            )
+
+        assert result["entities"] == []
+        async with pool.acquire() as conn:
+            assert await _entity_ids_for(conn, m1) == [], "empty list detaches all entities"
+
+        await memory.delete_bank(bank_id, request_context=request_context)
+
+    @pytest.mark.asyncio
     async def test_cannot_edit_invalidated_memory(self, memory: MemoryEngine, request_context: RequestContext):
         bank_id = f"test-curation-editinv-{uuid.uuid4().hex[:8]}"
         await _ensure_bank(memory, bank_id, request_context)

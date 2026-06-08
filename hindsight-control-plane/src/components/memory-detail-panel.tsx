@@ -283,6 +283,7 @@ export function MemoryDetailPanel({
         occurredStart: fields.occurredStart,
         occurredEnd: fields.occurredEnd,
         factType: fields.factType,
+        entities: fields.entities,
       });
       const refreshed = await client.getMemory(id, bankId);
       setFullMemory(refreshed);
