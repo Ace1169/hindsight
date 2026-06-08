@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { TagList } from "@/components/ui/tag-list";
 import { Copy, Check, X, Loader2, Calendar, History, Activity, Ban, RotateCcw } from "lucide-react";
 import { DocumentChunkModal } from "./document-chunk-modal";
@@ -168,6 +169,8 @@ export function MemoryDetailPanel({
   const [sourceMemoryModalId, setSourceMemoryModalId] = useState<string | null>(null);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [curating, setCurating] = useState(false);
+  const [askingReason, setAskingReason] = useState(false);
+  const [reasonInput, setReasonInput] = useState("");
 
   // Fetch full memory data when panel opens
   // For mental models, use getMentalModel to get source memories
@@ -236,14 +239,19 @@ export function MemoryDetailPanel({
     setModalId(null);
   };
 
-  const handleCurate = async (nextState: "valid" | "invalidated") => {
+  const handleCurate = async (nextState: "valid" | "invalidated", reason?: string) => {
     const id = displayMemory?.id || displayMemory?.node_id;
     if (!id || !bankId || curating) return;
     setCurating(true);
     try {
-      await client.updateMemory(id, bankId, { state: nextState });
+      await client.updateMemory(id, bankId, {
+        state: nextState,
+        ...(reason ? { reason } : {}),
+      });
       const refreshed = await client.getMemory(id, bankId);
       setFullMemory(refreshed);
+      setAskingReason(false);
+      setReasonInput("");
     } catch (err) {
       console.error("Failed to curate memory:", err);
     } finally {
@@ -299,32 +307,72 @@ export function MemoryDetailPanel({
                   <div className="text-xs font-bold text-muted-foreground uppercase mb-2">
                     {t("curationActions")}
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     {isInvalidated ? (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={curating}
-                        onClick={() => handleCurate("valid")}
-                      >
-                        <RotateCcw className="h-4 w-4 mr-1.5" />
-                        {t("curationRevert")}
-                      </Button>
+                      <>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={curating}
+                          onClick={() => handleCurate("valid")}
+                        >
+                          <RotateCcw className="h-4 w-4 mr-1.5" />
+                          {t("curationRevert")}
+                        </Button>
+                        <span className="inline-flex items-center rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-xs font-medium">
+                          {t("curationStateInvalidated")}
+                        </span>
+                      </>
+                    ) : askingReason ? (
+                      <>
+                        <Input
+                          value={reasonInput}
+                          onChange={(e) => setReasonInput(e.target.value)}
+                          placeholder={t("curationReasonPlaceholder")}
+                          className="h-8 text-sm w-64"
+                          autoFocus
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              handleCurate("invalidated", reasonInput.trim() || undefined);
+                            if (e.key === "Escape") {
+                              setAskingReason(false);
+                              setReasonInput("");
+                            }
+                          }}
+                        />
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={curating}
+                          onClick={() =>
+                            handleCurate("invalidated", reasonInput.trim() || undefined)
+                          }
+                        >
+                          <Ban className="h-4 w-4 mr-1.5" />
+                          {t("curationInvalidate")}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={curating}
+                          onClick={() => {
+                            setAskingReason(false);
+                            setReasonInput("");
+                          }}
+                        >
+                          {t("curationCancel")}
+                        </Button>
+                      </>
                     ) : (
                       <Button
                         variant="destructive"
                         size="sm"
                         disabled={curating}
-                        onClick={() => handleCurate("invalidated")}
+                        onClick={() => setAskingReason(true)}
                       >
                         <Ban className="h-4 w-4 mr-1.5" />
                         {t("curationInvalidate")}
                       </Button>
-                    )}
-                    {isInvalidated && (
-                      <span className="inline-flex items-center rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs font-medium">
-                        {t("curationStateInvalidated")}
-                      </span>
                     )}
                   </div>
                   {isInvalidated && displayMemory.invalidation_reason && (

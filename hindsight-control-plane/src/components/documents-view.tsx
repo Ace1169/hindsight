@@ -399,15 +399,15 @@ function InvalidatedFactsSection({ bankId, documentId }: { bankId: string; docum
   if (!loaded || rows.length === 0) return null;
 
   return (
-    <Card className="mb-4 border-destructive/30 bg-destructive/5">
+    <Card className="border-border bg-muted/20">
       <CardHeader className="py-3">
-        <CardTitle className="flex items-center gap-2 text-xs font-bold uppercase text-destructive">
+        <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           <Ban className="w-3.5 h-3.5" />
           {t("invalidatedFactsTitle")} ({rows.length})
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <div className="divide-y divide-border border-t border-destructive/20">
+        <div className="divide-y divide-border border-t border-border">
           {rows.map((row) => (
             <div key={row.id} className="flex items-start justify-between gap-3 px-4 py-2">
               <div className="min-w-0">
@@ -1288,12 +1288,6 @@ export function DocumentsView() {
                 {/* Memories Tab — constellation/graph + invalidated facts */}
                 <TabsContent value="memories" className="mt-0">
                   <div className="space-y-4">
-                    {currentBank && selectedDocument?.id && (
-                      <InvalidatedFactsSection
-                        bankId={currentBank}
-                        documentId={selectedDocument.id}
-                      />
-                    )}
                     <Tabs defaultValue="world" className="flex flex-col">
                       <TabsList className="w-fit">
                         <TabsTrigger value="world">World</TabsTrigger>
@@ -1320,81 +1314,18 @@ export function DocumentsView() {
                         </TabsContent>
                       </div>
                     </Tabs>
+                    {currentBank && selectedDocument?.id && (
+                      <InvalidatedFactsSection
+                        bankId={currentBank}
+                        documentId={selectedDocument.id}
+                      />
+                    )}
                   </div>
                 </TabsContent>
 
                 {/* General Tab */}
                 <TabsContent value="general" className="mt-0">
                   <div className="space-y-4">
-                    {/* Stored content */}
-                    {selectedDocument.original_text !== undefined &&
-                      (editingContent ? (
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-end mb-2">
-                            <div className="flex gap-2">
-                              <Button
-                                size="sm"
-                                onClick={saveDocumentContent}
-                                disabled={savingContent || !contentInput.trim()}
-                                className="h-7 px-3 gap-1 text-xs"
-                              >
-                                {savingContent ? (
-                                  <span className="animate-spin">⏳</span>
-                                ) : (
-                                  <Check className="h-3 w-3" />
-                                )}
-                                {t("saveButton")}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={cancelEditContent}
-                                disabled={savingContent}
-                                className="h-7 px-3 gap-1 text-xs"
-                              >
-                                <X className="h-3 w-3" />
-                                {t("cancelButton")}
-                              </Button>
-                            </div>
-                          </div>
-                          <textarea
-                            value={contentInput}
-                            onChange={(e) => setContentInput(e.target.value)}
-                            className="w-full min-h-[400px] max-h-[600px] p-4 bg-muted/50 rounded-lg border border-border text-sm font-mono leading-relaxed text-card-foreground resize-y"
-                            autoFocus
-                          />
-                          <p className="text-xs text-muted-foreground">{t("saveHint")}</p>
-                        </div>
-                      ) : (
-                        <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
-                          <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border bg-muted/50 text-xs text-muted-foreground">
-                            <div className="flex items-center gap-1.5">
-                              <FileText className="w-3.5 h-3.5" />
-                              <span className="font-semibold uppercase tracking-wide">
-                                {t("storedContent")}
-                              </span>
-                              <span className="text-muted-foreground/70">
-                                &middot;{" "}
-                                {selectedDocument.original_text?.length?.toLocaleString() ?? 0}{" "}
-                                chars
-                              </span>
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={startEditContent}
-                              className="h-6 px-2 gap-1 text-xs"
-                            >
-                              <Pencil className="h-3 w-3" />
-                              {t("editButton")}
-                            </Button>
-                          </div>
-                          <pre className="p-4 text-[11px] leading-5 text-foreground/80 whitespace-pre-wrap font-mono">
-                            {selectedDocument.original_text}
-                          </pre>
-                        </div>
-                      ))}
-
                     {/* Info cards */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <InfoCard title="Document" icon={<FileText className="w-3.5 h-3.5" />}>
@@ -1523,6 +1454,73 @@ export function DocumentsView() {
                         />
                       )}
                     </div>
+
+                    {/* Content — stored document text (last) */}
+                    {selectedDocument.original_text !== undefined &&
+                      (editingContent ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-end mb-2">
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                onClick={saveDocumentContent}
+                                disabled={savingContent || !contentInput.trim()}
+                                className="h-7 px-3 gap-1 text-xs"
+                              >
+                                {savingContent ? (
+                                  <span className="animate-spin">⏳</span>
+                                ) : (
+                                  <Check className="h-3 w-3" />
+                                )}
+                                {t("saveButton")}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={cancelEditContent}
+                                disabled={savingContent}
+                                className="h-7 px-3 gap-1 text-xs"
+                              >
+                                <X className="h-3 w-3" />
+                                {t("cancelButton")}
+                              </Button>
+                            </div>
+                          </div>
+                          <textarea
+                            value={contentInput}
+                            onChange={(e) => setContentInput(e.target.value)}
+                            className="w-full min-h-[400px] max-h-[600px] p-4 bg-muted/50 rounded-lg border border-border text-sm font-mono leading-relaxed text-card-foreground resize-y"
+                            autoFocus
+                          />
+                          <p className="text-xs text-muted-foreground">{t("saveHint")}</p>
+                        </div>
+                      ) : (
+                        <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                          <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border bg-muted/50 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-1.5">
+                              <FileText className="w-3.5 h-3.5" />
+                              <span className="font-semibold uppercase tracking-wide">Content</span>
+                              <span className="text-muted-foreground/70">
+                                &middot;{" "}
+                                {selectedDocument.original_text?.length?.toLocaleString() ?? 0}{" "}
+                                chars
+                              </span>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={startEditContent}
+                              className="h-6 px-2 gap-1 text-xs"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              {t("editButton")}
+                            </Button>
+                          </div>
+                          <pre className="p-4 text-[11px] leading-5 text-foreground/80 whitespace-pre-wrap font-mono">
+                            {selectedDocument.original_text}
+                          </pre>
+                        </div>
+                      ))}
                   </div>
                 </TabsContent>
 

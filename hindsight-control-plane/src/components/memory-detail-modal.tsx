@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { TagList } from "@/components/ui/tag-list";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ObservationHistoryView, type HistoryEntry } from "@/components/observation-history-view";
 
 interface SourceMemory {
@@ -69,6 +70,8 @@ export function MemoryDetailModal({
   const [memory, setMemory] = useState<MemoryDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [curating, setCurating] = useState(false);
+  const [askingReason, setAskingReason] = useState(false);
+  const [reasonInput, setReasonInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(initialTab ?? "memory");
 
@@ -113,13 +116,18 @@ export function MemoryDetailModal({
   }, [memoryId, currentBank]);
 
   // Invalidate / restore this fact (world/experience only).
-  const handleCurate = async (nextState: "valid" | "invalidated") => {
+  const handleCurate = async (nextState: "valid" | "invalidated", reason?: string) => {
     if (!memory || !currentBank || curating) return;
     setCurating(true);
     try {
-      await client.updateMemory(memory.id, currentBank, { state: nextState });
+      await client.updateMemory(memory.id, currentBank, {
+        state: nextState,
+        ...(reason ? { reason } : {}),
+      });
       const data = await client.getMemory(memory.id, currentBank);
       setMemory(data);
+      setAskingReason(false);
+      setReasonInput("");
       onChanged?.();
     } catch (err) {
       console.error("Failed to curate memory:", err);
@@ -476,32 +484,72 @@ export function MemoryDetailModal({
                         <div className="text-xs font-bold text-muted-foreground uppercase mb-2">
                           {tCuration("curationActions")}
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2">
                           {memory.state === "invalidated" ? (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              disabled={curating}
-                              onClick={() => handleCurate("valid")}
-                            >
-                              <RotateCcw className="h-4 w-4 mr-1.5" />
-                              {tCuration("curationRevert")}
-                            </Button>
+                            <>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={curating}
+                                onClick={() => handleCurate("valid")}
+                              >
+                                <RotateCcw className="h-4 w-4 mr-1.5" />
+                                {tCuration("curationRevert")}
+                              </Button>
+                              <span className="inline-flex items-center rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-xs font-medium">
+                                {tCuration("curationStateInvalidated")}
+                              </span>
+                            </>
+                          ) : askingReason ? (
+                            <>
+                              <Input
+                                value={reasonInput}
+                                onChange={(e) => setReasonInput(e.target.value)}
+                                placeholder={tCuration("curationReasonPlaceholder")}
+                                className="h-8 text-sm w-64"
+                                autoFocus
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter")
+                                    handleCurate("invalidated", reasonInput.trim() || undefined);
+                                  if (e.key === "Escape") {
+                                    setAskingReason(false);
+                                    setReasonInput("");
+                                  }
+                                }}
+                              />
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                disabled={curating}
+                                onClick={() =>
+                                  handleCurate("invalidated", reasonInput.trim() || undefined)
+                                }
+                              >
+                                <Ban className="h-4 w-4 mr-1.5" />
+                                {tCuration("curationInvalidate")}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                disabled={curating}
+                                onClick={() => {
+                                  setAskingReason(false);
+                                  setReasonInput("");
+                                }}
+                              >
+                                {tCuration("curationCancel")}
+                              </Button>
+                            </>
                           ) : (
                             <Button
                               variant="destructive"
                               size="sm"
                               disabled={curating}
-                              onClick={() => handleCurate("invalidated")}
+                              onClick={() => setAskingReason(true)}
                             >
                               <Ban className="h-4 w-4 mr-1.5" />
                               {tCuration("curationInvalidate")}
                             </Button>
-                          )}
-                          {memory.state === "invalidated" && (
-                            <span className="inline-flex items-center rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs font-medium">
-                              {tCuration("curationStateInvalidated")}
-                            </span>
                           )}
                         </div>
                         {memory.state === "invalidated" && memory.invalidation_reason && (

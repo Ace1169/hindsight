@@ -1247,7 +1247,9 @@
     "curationRevert": "Restore",
     "curationStateInvalidated": "Invalidated",
     "curationReasonLabel": "Reason",
-    "curationInvalidateError": "Failed to update memory"
+    "curationInvalidateError": "Failed to update memory",
+    "curationReasonPlaceholder": "Reason (optional)",
+    "curationCancel": "Cancel"
   },
   "documentChunkModal": {
     "documentTitle": "Detalhes do Documento",
