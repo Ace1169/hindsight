@@ -7548,6 +7548,11 @@ components:
         fact_type:
           nullable: true
           type: string
+        entities:
+          items:
+            type: string
+          nullable: true
+          type: array
         state:
           nullable: true
           type: string
