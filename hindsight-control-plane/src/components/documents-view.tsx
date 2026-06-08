@@ -9,6 +9,7 @@ import { useFeatures } from "@/lib/features-context";
 import { DataView } from "./data-view";
 import { TraceDialog } from "./llm-requests-view";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -398,38 +399,40 @@ function InvalidatedFactsSection({ bankId, documentId }: { bankId: string; docum
   if (!loaded || rows.length === 0) return null;
 
   return (
-    <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2 border-b border-destructive/20">
-        <Ban className="w-3.5 h-3.5 text-destructive" />
-        <span className="text-xs font-bold uppercase text-destructive">
+    <Card className="mb-4 border-destructive/30 bg-destructive/5">
+      <CardHeader className="py-3">
+        <CardTitle className="flex items-center gap-2 text-xs font-bold uppercase text-destructive">
+          <Ban className="w-3.5 h-3.5" />
           {t("invalidatedFactsTitle")} ({rows.length})
-        </span>
-      </div>
-      <div className="divide-y divide-border">
-        {rows.map((row) => (
-          <div key={row.id} className="flex items-start justify-between gap-3 px-4 py-2">
-            <div className="min-w-0">
-              <div className="text-sm text-foreground line-clamp-2">{row.text}</div>
-              {row.invalidation_reason && (
-                <div className="text-xs text-muted-foreground mt-0.5">
-                  {tCuration("curationReasonLabel")}: {row.invalidation_reason}
-                </div>
-              )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="divide-y divide-border border-t border-destructive/20">
+          {rows.map((row) => (
+            <div key={row.id} className="flex items-start justify-between gap-3 px-4 py-2">
+              <div className="min-w-0">
+                <div className="text-sm text-foreground line-clamp-2">{row.text}</div>
+                {row.invalidation_reason && (
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {tCuration("curationReasonLabel")}: {row.invalidation_reason}
+                  </div>
+                )}
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={restoringId === row.id}
+                onClick={() => restore(row.id)}
+                className="shrink-0 h-7 px-2 text-xs gap-1"
+              >
+                <RotateCcw className="w-3 h-3" />
+                {tCuration("curationRevert")}
+              </Button>
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={restoringId === row.id}
-              onClick={() => restore(row.id)}
-              className="shrink-0 h-7 px-2 text-xs gap-1"
-            >
-              <RotateCcw className="w-3 h-3" />
-              {tCuration("curationRevert")}
-            </Button>
-          </div>
-        ))}
-      </div>
-    </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -1221,10 +1224,6 @@ export function DocumentsView() {
                     <Settings className="w-3.5 h-3.5" />
                     General
                   </TabsTrigger>
-                  <TabsTrigger value="content" className="flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5" />
-                    Content
-                  </TabsTrigger>
                   <TabsTrigger
                     value="chunks"
                     className="flex items-center gap-1.5"
@@ -1235,7 +1234,11 @@ export function DocumentsView() {
                     }}
                   >
                     <Layers className="w-3.5 h-3.5" />
-                    Chunks{chunksLoaded ? ` (${chunksTotal})` : ""}
+                    Memories
+                  </TabsTrigger>
+                  <TabsTrigger value="content" className="flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5" />
+                    Content
                   </TabsTrigger>
                 </TabsList>
                 <DropdownMenu>
