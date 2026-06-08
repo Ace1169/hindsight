@@ -553,7 +553,10 @@
     "sourceFactsLabel": "來源事實",
     "errorLoadingData": "載入 {factType} 資料時發生錯誤",
     "all": "全部",
-    "memoryComposition": "記憶構成"
+    "memoryComposition": "記憶構成",
+    "filterActive": "Active",
+    "filterInvalidated": "Invalidated",
+    "invalidatedHint": "Retired facts — open one to restore it."
   },
   "documentsView": {
     "loadingDocuments": "正在載入文件…",
@@ -1237,7 +1240,13 @@
     "viewHistory": "檢視歷史",
     "tracedByTitle": "建立來源",
     "tracedBySummary": "{calls} 次呼叫 · {tokens} 個權杖",
-    "consolidatedByTitle": "整合來源"
+    "consolidatedByTitle": "整合來源",
+    "curationActions": "Curation",
+    "curationInvalidate": "Invalidate",
+    "curationRevert": "Restore",
+    "curationStateInvalidated": "Invalidated",
+    "curationReasonLabel": "Reason",
+    "curationInvalidateError": "Failed to update memory"
   },
   "documentChunkModal": {
     "documentTitle": "文件詳情",

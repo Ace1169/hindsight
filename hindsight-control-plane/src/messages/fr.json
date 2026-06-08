@@ -553,7 +553,10 @@
     "sourceFactsLabel": "faits sources",
     "errorLoadingData": "Erreur lors du chargement des données {factType}",
     "all": "Tous",
-    "memoryComposition": "Composition de la mémoire"
+    "memoryComposition": "Composition de la mémoire",
+    "filterActive": "Active",
+    "filterInvalidated": "Invalidated",
+    "invalidatedHint": "Retired facts — open one to restore it."
   },
   "documentsView": {
     "loadingDocuments": "Chargement des documents...",
@@ -1237,7 +1240,13 @@
     "viewHistory": "Voir l'historique",
     "tracedByTitle": "Créé par",
     "tracedBySummary": "{calls} appels · {tokens} tokens",
-    "consolidatedByTitle": "Consolidé par"
+    "consolidatedByTitle": "Consolidé par",
+    "curationActions": "Curation",
+    "curationInvalidate": "Invalidate",
+    "curationRevert": "Restore",
+    "curationStateInvalidated": "Invalidated",
+    "curationReasonLabel": "Reason",
+    "curationInvalidateError": "Failed to update memory"
   },
   "documentChunkModal": {
     "documentTitle": "Détails du document",

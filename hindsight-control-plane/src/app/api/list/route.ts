@@ -29,6 +29,8 @@ export async function GET(request: NextRequest) {
       consolidationStateParam === "done"
         ? consolidationStateParam
         : undefined;
+    const stateParam = searchParams.get("state");
+    const state = stateParam === "valid" || stateParam === "invalidated" ? stateParam : undefined;
 
     const response = await hindsightClient.listMemories(bankId, {
       limit,
@@ -36,6 +38,7 @@ export async function GET(request: NextRequest) {
       type,
       q,
       consolidationState,
+      state,
     });
 
     return NextResponse.json(response, { status: 200 });

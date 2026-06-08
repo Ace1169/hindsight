@@ -433,6 +433,7 @@ export class HindsightClient {
       type?: string;
       q?: string;
       consolidationState?: "failed" | "pending" | "done";
+      state?: "valid" | "invalidated";
       signal?: AbortSignal;
     }
   ): Promise<ListMemoryUnitsResponse> {
@@ -445,6 +446,7 @@ export class HindsightClient {
         type: options?.type,
         q: options?.q,
         consolidation_state: options?.consolidationState,
+        state: options?.state,
       },
       signal: options?.signal,
     });

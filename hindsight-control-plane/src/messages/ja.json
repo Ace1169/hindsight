@@ -553,7 +553,10 @@
     "sourceFactsLabel": "ソースファクト",
     "errorLoadingData": "{factType}データの読み込みエラー",
     "all": "すべて",
-    "memoryComposition": "メモリ構成"
+    "memoryComposition": "メモリ構成",
+    "filterActive": "Active",
+    "filterInvalidated": "Invalidated",
+    "invalidatedHint": "Retired facts — open one to restore it."
   },
   "documentsView": {
     "loadingDocuments": "ドキュメントを読み込み中...",
@@ -1237,7 +1240,13 @@
     "viewHistory": "履歴を表示",
     "tracedByTitle": "作成元",
     "tracedBySummary": "{calls} 回の呼び出し · {tokens} トークン",
-    "consolidatedByTitle": "統合元"
+    "consolidatedByTitle": "統合元",
+    "curationActions": "Curation",
+    "curationInvalidate": "Invalidate",
+    "curationRevert": "Restore",
+    "curationStateInvalidated": "Invalidated",
+    "curationReasonLabel": "Reason",
+    "curationInvalidateError": "Failed to update memory"
   },
   "documentChunkModal": {
     "documentTitle": "ドキュメント詳細",

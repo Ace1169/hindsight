@@ -6,7 +6,17 @@ import { client } from "@/lib/api";
 import { useBank } from "@/lib/bank-context";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Calendar, Users, FileText, Layers, Tag, History } from "lucide-react";
+import {
+  Loader2,
+  Calendar,
+  Users,
+  FileText,
+  Layers,
+  Tag,
+  History,
+  Ban,
+  RotateCcw,
+} from "lucide-react";
 import { TagList } from "@/components/ui/tag-list";
 import { Button } from "@/components/ui/button";
 import { ObservationHistoryView, type HistoryEntry } from "@/components/observation-history-view";
@@ -34,6 +44,8 @@ interface MemoryDetail {
   chunk_id: string | null;
   tags: string[];
   observation_scopes: string | string[][] | null;
+  state?: "valid" | "invalidated";
+  invalidation_reason?: string | null;
   source_memories?: SourceMemory[];
 }
 
@@ -41,13 +53,22 @@ interface MemoryDetailModalProps {
   memoryId: string | null;
   onClose: () => void;
   initialTab?: string;
+  // Fired after a curation change (invalidate/restore) so callers can refresh lists.
+  onChanged?: () => void;
 }
 
-export function MemoryDetailModal({ memoryId, onClose, initialTab }: MemoryDetailModalProps) {
+export function MemoryDetailModal({
+  memoryId,
+  onClose,
+  initialTab,
+  onChanged,
+}: MemoryDetailModalProps) {
   const t = useTranslations("memoryDetailModal");
+  const tCuration = useTranslations("memoryDetailPanel");
   const { currentBank } = useBank();
   const [memory, setMemory] = useState<MemoryDetail | null>(null);
   const [loading, setLoading] = useState(false);
+  const [curating, setCurating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(initialTab ?? "memory");
 
@@ -90,6 +111,22 @@ export function MemoryDetailModal({ memoryId, onClose, initialTab }: MemoryDetai
 
     loadMemory();
   }, [memoryId, currentBank]);
+
+  // Invalidate / restore this fact (world/experience only).
+  const handleCurate = async (nextState: "valid" | "invalidated") => {
+    if (!memory || !currentBank || curating) return;
+    setCurating(true);
+    try {
+      await client.updateMemory(memory.id, currentBank, { state: nextState });
+      const data = await client.getMemory(memory.id, currentBank);
+      setMemory(data);
+      onChanged?.();
+    } catch (err) {
+      console.error("Failed to curate memory:", err);
+    } finally {
+      setCurating(false);
+    }
+  };
 
   // Load history lazily when history tab is selected
   useEffect(() => {
@@ -432,6 +469,48 @@ export function MemoryDetailModal({ memoryId, onClose, initialTab }: MemoryDetai
                       </div>
                       <p className="text-sm text-foreground leading-relaxed">{memory.text}</p>
                     </div>
+
+                    {/* Curation: invalidate / restore (raw facts only) */}
+                    {memory.type !== "observation" && (
+                      <div>
+                        <div className="text-xs font-bold text-muted-foreground uppercase mb-2">
+                          {tCuration("curationActions")}
+                        </div>
+                        <div className="flex items-center gap-3">
+                          {memory.state === "invalidated" ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={curating}
+                              onClick={() => handleCurate("valid")}
+                            >
+                              <RotateCcw className="h-4 w-4 mr-1.5" />
+                              {tCuration("curationRevert")}
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              disabled={curating}
+                              onClick={() => handleCurate("invalidated")}
+                            >
+                              <Ban className="h-4 w-4 mr-1.5" />
+                              {tCuration("curationInvalidate")}
+                            </Button>
+                          )}
+                          {memory.state === "invalidated" && (
+                            <span className="inline-flex items-center rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs font-medium">
+                              {tCuration("curationStateInvalidated")}
+                            </span>
+                          )}
+                        </div>
+                        {memory.state === "invalidated" && memory.invalidation_reason && (
+                          <div className="mt-2 text-xs text-muted-foreground">
+                            {tCuration("curationReasonLabel")}: {memory.invalidation_reason}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Context */}
                     {memory.context && (
