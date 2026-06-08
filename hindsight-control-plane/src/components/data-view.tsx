@@ -47,7 +47,7 @@ import { MemoryDetailModal } from "./memory-detail-modal";
 import { Graph2D, convertHindsightGraphData, GraphNode } from "./graph-2d";
 import { Constellation } from "./constellation";
 import { TagFilterInput } from "./tag-filter-input";
-import { ScatterChart, Plus, FileText, Ban } from "lucide-react";
+import { ScatterChart, Plus, FileText } from "lucide-react";
 
 type FactType = "world" | "experience" | "observation";
 type ViewMode = "graph" | "table" | "timeline" | "constellation";
@@ -990,13 +990,12 @@ export function DataView({
                         setShowInvalidated(true);
                         setCurrentPage(1);
                       }}
-                      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
                         showInvalidated
                           ? "bg-background text-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <Ban className="w-3.5 h-3.5" />
                       {t("filterInvalidated")}
                     </button>
                   </div>

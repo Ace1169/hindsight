@@ -9,7 +9,6 @@ import { useFeatures } from "@/lib/features-context";
 import { DataView } from "./data-view";
 import { TraceDialog } from "./llm-requests-view";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -74,7 +73,6 @@ import {
   Activity,
   Download,
   Upload,
-  Ban,
   RotateCcw,
 } from "lucide-react";
 
@@ -399,46 +397,69 @@ function InvalidatedFactsSection({ bankId, documentId }: { bankId: string; docum
   if (!loaded || rows.length === 0) return null;
 
   return (
-    <Card className="border-border bg-muted/20">
-      <CardHeader className="py-3">
-        <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          <Ban className="w-3.5 h-3.5" />
-          {t("invalidatedFactsTitle")} ({rows.length})
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="divide-y divide-border border-t border-border">
-          {rows.map((row) => (
-            <div key={row.id} className="flex items-start justify-between gap-3 px-4 py-2">
-              <div className="min-w-0">
-                <div className="text-sm text-foreground line-clamp-2">{row.text}</div>
-                {(row.invalidation_reason || row.invalidated_at) && (
-                  <div className="text-xs text-muted-foreground mt-0.5">
-                    {row.invalidation_reason && (
-                      <>
-                        {tCuration("curationReasonLabel")}: {row.invalidation_reason}
-                      </>
-                    )}
-                    {row.invalidation_reason && row.invalidated_at && " · "}
-                    {row.invalidated_at && new Date(row.invalidated_at).toLocaleString()}
-                  </div>
+    <InfoCard title={`${t("invalidatedFactsTitle")} (${rows.length})`}>
+      <div className="space-y-2">
+        {rows.map((row) => (
+          <div key={row.id} className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                {row.fact_type && (
+                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium capitalize">
+                    {row.fact_type}
+                  </span>
                 )}
+                <div className="text-sm text-foreground line-clamp-2">{row.text}</div>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={restoringId === row.id}
-                onClick={() => restore(row.id)}
-                className="shrink-0 h-7 px-2 text-xs gap-1"
-              >
-                <RotateCcw className="w-3 h-3" />
-                {tCuration("curationRevert")}
-              </Button>
+              {row.entities && (
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {row.entities
+                    .split(", ")
+                    .filter(Boolean)
+                    .slice(0, 6)
+                    .map((e: string, i: number) => (
+                      <span
+                        key={i}
+                        className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground"
+                      >
+                        {e}
+                      </span>
+                    ))}
+                </div>
+              )}
+              {row.occurred_start && (
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  {new Date(row.occurred_start).toLocaleDateString()}
+                  {row.occurred_end && row.occurred_end !== row.occurred_start && (
+                    <> → {new Date(row.occurred_end).toLocaleDateString()}</>
+                  )}
+                </div>
+              )}
+              {(row.invalidation_reason || row.invalidated_at) && (
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  {row.invalidation_reason && (
+                    <>
+                      {tCuration("curationReasonLabel")}: {row.invalidation_reason}
+                    </>
+                  )}
+                  {row.invalidation_reason && row.invalidated_at && " · "}
+                  {row.invalidated_at && new Date(row.invalidated_at).toLocaleString()}
+                </div>
+              )}
             </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={restoringId === row.id}
+              onClick={() => restore(row.id)}
+              className="shrink-0 h-7 px-2 text-xs gap-1"
+            >
+              <RotateCcw className="w-3 h-3" />
+              {tCuration("curationRevert")}
+            </Button>
+          </div>
+        ))}
+      </div>
+    </InfoCard>
   );
 }
 

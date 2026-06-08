@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { TagList } from "@/components/ui/tag-list";
 import {
   Copy,
@@ -13,10 +12,10 @@ import {
   Calendar,
   History,
   Activity,
-  Ban,
   RotateCcw,
   Pencil,
 } from "lucide-react";
+import { InvalidateMemoryDialog } from "./invalidate-memory-dialog";
 import { DocumentChunkModal } from "./document-chunk-modal";
 import { MemoryDetailModal } from "./memory-detail-modal";
 import { TraceDialog } from "./llm-requests-view";
@@ -181,7 +180,6 @@ export function MemoryDetailPanel({
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [curating, setCurating] = useState(false);
   const [askingReason, setAskingReason] = useState(false);
-  const [reasonInput, setReasonInput] = useState("");
   const [editingText, setEditingText] = useState(false);
   const [textInput, setTextInput] = useState("");
   const [savingText, setSavingText] = useState(false);
@@ -265,7 +263,6 @@ export function MemoryDetailPanel({
       const refreshed = await client.getMemory(id, bankId);
       setFullMemory(refreshed);
       setAskingReason(false);
-      setReasonInput("");
     } catch (err) {
       console.error("Failed to curate memory:", err);
     } finally {
@@ -404,46 +401,6 @@ export function MemoryDetailPanel({
                           {t("curationStateInvalidated")}
                         </span>
                       </>
-                    ) : askingReason ? (
-                      <>
-                        <Input
-                          value={reasonInput}
-                          onChange={(e) => setReasonInput(e.target.value)}
-                          placeholder={t("curationReasonPlaceholder")}
-                          className="h-8 text-sm w-64"
-                          autoFocus
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter")
-                              handleCurate("invalidated", reasonInput.trim() || undefined);
-                            if (e.key === "Escape") {
-                              setAskingReason(false);
-                              setReasonInput("");
-                            }
-                          }}
-                        />
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          disabled={curating}
-                          onClick={() =>
-                            handleCurate("invalidated", reasonInput.trim() || undefined)
-                          }
-                        >
-                          <Ban className="h-4 w-4 mr-1.5" />
-                          {t("curationInvalidate")}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={curating}
-                          onClick={() => {
-                            setAskingReason(false);
-                            setReasonInput("");
-                          }}
-                        >
-                          {t("curationCancel")}
-                        </Button>
-                      </>
                     ) : (
                       <Button
                         variant="destructive"
@@ -451,7 +408,6 @@ export function MemoryDetailPanel({
                         disabled={curating}
                         onClick={() => setAskingReason(true)}
                       >
-                        <Ban className="h-4 w-4 mr-1.5" />
                         {t("curationInvalidate")}
                       </Button>
                     )}
@@ -702,6 +658,13 @@ export function MemoryDetailPanel({
             initialTab="history"
           />
         )}
+
+        <InvalidateMemoryDialog
+          open={askingReason}
+          onOpenChange={setAskingReason}
+          onConfirm={(reason) => handleCurate("invalidated", reason)}
+          busy={curating}
+        />
       </>
     );
   }

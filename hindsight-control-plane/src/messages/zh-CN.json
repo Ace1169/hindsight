@@ -1251,7 +1251,9 @@
     "curationReasonPlaceholder": "Reason (optional)",
     "curationCancel": "Cancel",
     "curationEdit": "Edit",
-    "curationSave": "Save"
+    "curationSave": "Save",
+    "curationInvalidateTitle": "Invalidate this memory?",
+    "curationInvalidateExplain": "Invalidated memories are removed from recall, consolidation, and the graph, but kept for audit and can be restored anytime."
   },
   "documentChunkModal": {
     "documentTitle": "文档详情",
