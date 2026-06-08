@@ -744,6 +744,7 @@ export class ControlPlaneClient {
         state: "valid" | "invalidated";
         invalidation_reason: string | null;
         invalidated_at: string | null;
+        edited_at: string | null;
       }>;
       total: number;
       limit: number;
@@ -810,6 +811,7 @@ export class ControlPlaneClient {
       state: "valid" | "invalidated";
       invalidation_reason: string | null;
       invalidated_at: string | null;
+      edited_at: string | null;
       history?: {
         previous_text: string;
         previous_tags: string[];

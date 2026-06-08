@@ -320,6 +320,22 @@
             }
           },
           {
+            "name": "document_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Id"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -11763,7 +11779,55 @@
               }
             ],
             "title": "Text",
-            "description": "New fact text. Re-embeds the memory, drops its derived observations and links, and triggers re-consolidation. The previous text is preserved in the memory's history."
+            "description": "New fact text. Re-embeds the memory, drops its derived observations and links, and triggers re-consolidation."
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context",
+            "description": "New context for the fact. '' clears it; omit to leave unchanged."
+          },
+          "occurred_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred Start",
+            "description": "New occurred-range start (ISO 8601). '' clears it; omit to leave unchanged."
+          },
+          "occurred_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred End",
+            "description": "New occurred-range end (ISO 8601). '' clears it; omit to leave unchanged."
+          },
+          "fact_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fact Type",
+            "description": "Reclassify the fact: 'world' or 'experience'. Omit to leave unchanged."
           },
           "state": {
             "anyOf": [
@@ -11775,7 +11839,7 @@
               }
             ],
             "title": "State",
-            "description": "Curation state: 'invalidated' to soft-retire the memory (excluded from recall/consolidation, links and derived observations pruned, embedding dropped) or 'valid' to revert. Reversible."
+            "description": "Curation state: 'invalidated' to soft-retire the memory (excluded from recall/consolidation, links and derived observations pruned, moved to the archive) or 'valid' to revert. Reversible."
           },
           "reason": {
             "anyOf": [
@@ -11787,7 +11851,7 @@
               }
             ],
             "title": "Reason",
-            "description": "Optional free-text reason recorded on the memory."
+            "description": "Optional free-text reason recorded when invalidating."
           }
         },
         "type": "object",

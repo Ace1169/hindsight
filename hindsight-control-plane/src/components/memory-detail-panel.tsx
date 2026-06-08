@@ -336,8 +336,18 @@ export function MemoryDetailPanel({
               {/* Text */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <div className="text-xs font-bold text-muted-foreground uppercase">
-                    {t("sectionFullText")}
+                  <div className="flex items-center gap-2">
+                    <div className="text-xs font-bold text-muted-foreground uppercase">
+                      {t("sectionFullText")}
+                    </div>
+                    {displayMemory.edited_at && (
+                      <span
+                        className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium"
+                        title={new Date(displayMemory.edited_at).toLocaleString()}
+                      >
+                        {t("editedBadge")}
+                      </span>
+                    )}
                   </div>
                   {canCurate && !isInvalidated && (
                     <Button

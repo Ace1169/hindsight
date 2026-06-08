@@ -308,6 +308,7 @@ class TestEdit:
         assert result["type"] == "experience"
         assert result["context"] == "from a chat"
         assert result["occurred_start"] is not None and result["occurred_start"].startswith("2023-06-01")
+        assert result["edited_at"] is not None, "edit records edited_at (user-modified marker)"
         async with pool.acquire() as conn:
             row = dict(
                 await conn.fetchrow(

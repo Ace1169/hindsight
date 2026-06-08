@@ -5824,7 +5824,8 @@ class MemoryEngine(MemoryEngineInterface):
                         UPDATE {mu}
                         SET text = $3, context = $4, fact_type = $5, occurred_start = $6,
                             occurred_end = $7, event_date = $8, embedding = $9::vector,
-                            consolidated_at = NULL, consolidation_failed_at = NULL, updated_at = now()
+                            consolidated_at = NULL, consolidation_failed_at = NULL,
+                            edited_at = now(), updated_at = now()
                         WHERE id = $1 AND bank_id = $2
                         """,
                         str(memory_uuid),
@@ -6506,7 +6507,7 @@ class MemoryEngine(MemoryEngineInterface):
             )
             units = await conn.fetch(
                 f"""
-                SELECT id, text, event_date, context, fact_type, mentioned_at, occurred_start, occurred_end, chunk_id, proof_count, tags, consolidated_at, consolidation_failed_at, {curation_cols}
+                SELECT id, text, event_date, context, fact_type, mentioned_at, occurred_start, occurred_end, chunk_id, proof_count, tags, consolidated_at, consolidation_failed_at, edited_at, {curation_cols}
                 FROM {source_table}
                 {where_clause}
                 ORDER BY mentioned_at DESC NULLS LAST, created_at DESC
@@ -6567,6 +6568,7 @@ class MemoryEngine(MemoryEngineInterface):
                         "state": "invalidated" if is_archived else "valid",
                         "invalidation_reason": row["invalidation_reason"],
                         "invalidated_at": row["invalidated_at"].isoformat() if row["invalidated_at"] else None,
+                        "edited_at": row["edited_at"].isoformat() if row["edited_at"] else None,
                     }
                 )
 
@@ -6610,7 +6612,7 @@ class MemoryEngine(MemoryEngineInterface):
             select_cols = (
                 "id, text, context, event_date, occurred_start, occurred_end, "
                 "mentioned_at, fact_type, document_id, chunk_id, tags, source_memory_ids, "
-                "observation_scopes"
+                "observation_scopes, edited_at"
             )
             row = await conn.fetchrow(
                 f"SELECT {select_cols}, NULL::text AS invalidation_reason, NULL::timestamptz AS invalidated_at "
@@ -6657,6 +6659,7 @@ class MemoryEngine(MemoryEngineInterface):
                 "state": unit_state,
                 "invalidation_reason": row["invalidation_reason"],
                 "invalidated_at": row["invalidated_at"].isoformat() if row["invalidated_at"] else None,
+                "edited_at": row["edited_at"].isoformat() if row["edited_at"] else None,
             }
 
             # For observations, include source_memory_ids

@@ -49,6 +49,7 @@ interface MemoryDetail {
   state?: "valid" | "invalidated";
   invalidation_reason?: string | null;
   invalidated_at?: string | null;
+  edited_at?: string | null;
   source_memories?: SourceMemory[];
 }
 
@@ -508,8 +509,18 @@ export function MemoryDetailModal({
                         {/* Memory text */}
                         <div>
                           <div className="flex items-center justify-between mb-2">
-                            <div className="text-xs font-bold text-muted-foreground uppercase">
-                              {t("sectionMemoryText")}
+                            <div className="flex items-center gap-2">
+                              <div className="text-xs font-bold text-muted-foreground uppercase">
+                                {t("sectionMemoryText")}
+                              </div>
+                              {memory.edited_at && (
+                                <span
+                                  className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium"
+                                  title={new Date(memory.edited_at).toLocaleString()}
+                                >
+                                  {tCuration("editedBadge")}
+                                </span>
+                              )}
                             </div>
                             {memory.type !== "observation" && memory.state !== "invalidated" && (
                               <Button

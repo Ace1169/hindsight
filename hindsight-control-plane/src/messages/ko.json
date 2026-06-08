@@ -1257,7 +1257,8 @@
     "editFieldType": "Type",
     "editFieldOccurredStart": "Occurred start",
     "editFieldOccurredEnd": "Occurred end",
-    "editFieldContext": "Context"
+    "editFieldContext": "Context",
+    "editedBadge": "Edited"
   },
   "documentChunkModal": {
     "documentTitle": "문서 상세 정보",
