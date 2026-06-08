@@ -1224,6 +1224,10 @@ export function DocumentsView() {
                     <Settings className="w-3.5 h-3.5" />
                     General
                   </TabsTrigger>
+                  <TabsTrigger value="memories" className="flex items-center gap-1.5">
+                    <Network className="w-3.5 h-3.5" />
+                    Memories
+                  </TabsTrigger>
                   <TabsTrigger
                     value="chunks"
                     className="flex items-center gap-1.5"
@@ -1234,11 +1238,7 @@ export function DocumentsView() {
                     }}
                   >
                     <Layers className="w-3.5 h-3.5" />
-                    Memories
-                  </TabsTrigger>
-                  <TabsTrigger value="content" className="flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5" />
-                    Content
+                    Chunks{chunksLoaded ? ` (${chunksTotal})` : ""}
                   </TabsTrigger>
                 </TabsList>
                 <DropdownMenu>
@@ -1285,80 +1285,15 @@ export function DocumentsView() {
               </div>
 
               <div className="flex-1 overflow-y-auto mt-4">
-                {/* Content Tab */}
-                <TabsContent value="content" className="mt-0">
-                  {selectedDocument.original_text !== undefined &&
-                    (editingContent ? (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-end mb-2">
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              onClick={saveDocumentContent}
-                              disabled={savingContent || !contentInput.trim()}
-                              className="h-7 px-3 gap-1 text-xs"
-                            >
-                              {savingContent ? (
-                                <span className="animate-spin">⏳</span>
-                              ) : (
-                                <Check className="h-3 w-3" />
-                              )}
-                              {t("saveButton")}
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={cancelEditContent}
-                              disabled={savingContent}
-                              className="h-7 px-3 gap-1 text-xs"
-                            >
-                              <X className="h-3 w-3" />
-                              {t("cancelButton")}
-                            </Button>
-                          </div>
-                        </div>
-                        <textarea
-                          value={contentInput}
-                          onChange={(e) => setContentInput(e.target.value)}
-                          className="w-full min-h-[400px] max-h-[600px] p-4 bg-muted/50 rounded-lg border border-border text-sm font-mono leading-relaxed text-card-foreground resize-y"
-                          autoFocus
-                        />
-                        <p className="text-xs text-muted-foreground">{t("saveHint")}</p>
-                      </div>
-                    ) : (
-                      <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
-                        <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border bg-muted/50 text-xs text-muted-foreground">
-                          <div className="flex items-center gap-1.5">
-                            <FileText className="w-3.5 h-3.5" />
-                            <span className="font-semibold uppercase tracking-wide">
-                              {t("storedContent")}
-                            </span>
-                            <span className="text-muted-foreground/70">
-                              &middot;{" "}
-                              {selectedDocument.original_text?.length?.toLocaleString() ?? 0} chars
-                            </span>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={startEditContent}
-                            className="h-6 px-2 gap-1 text-xs"
-                          >
-                            <Pencil className="h-3 w-3" />
-                            {t("editButton")}
-                          </Button>
-                        </div>
-                        <pre className="p-4 text-[11px] leading-5 text-foreground/80 whitespace-pre-wrap font-mono">
-                          {selectedDocument.original_text}
-                        </pre>
-                      </div>
-                    ))}
-                </TabsContent>
-
-                {/* General Tab */}
-                <TabsContent value="general" className="mt-0">
+                {/* Memories Tab — constellation/graph + invalidated facts */}
+                <TabsContent value="memories" className="mt-0">
                   <div className="space-y-4">
-                    {/* Memories constellation — first */}
+                    {currentBank && selectedDocument?.id && (
+                      <InvalidatedFactsSection
+                        bankId={currentBank}
+                        documentId={selectedDocument.id}
+                      />
+                    )}
                     <Tabs defaultValue="world" className="flex flex-col">
                       <TabsList className="w-fit">
                         <TabsTrigger value="world">World</TabsTrigger>
@@ -1385,6 +1320,80 @@ export function DocumentsView() {
                         </TabsContent>
                       </div>
                     </Tabs>
+                  </div>
+                </TabsContent>
+
+                {/* General Tab */}
+                <TabsContent value="general" className="mt-0">
+                  <div className="space-y-4">
+                    {/* Stored content */}
+                    {selectedDocument.original_text !== undefined &&
+                      (editingContent ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-end mb-2">
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                onClick={saveDocumentContent}
+                                disabled={savingContent || !contentInput.trim()}
+                                className="h-7 px-3 gap-1 text-xs"
+                              >
+                                {savingContent ? (
+                                  <span className="animate-spin">⏳</span>
+                                ) : (
+                                  <Check className="h-3 w-3" />
+                                )}
+                                {t("saveButton")}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={cancelEditContent}
+                                disabled={savingContent}
+                                className="h-7 px-3 gap-1 text-xs"
+                              >
+                                <X className="h-3 w-3" />
+                                {t("cancelButton")}
+                              </Button>
+                            </div>
+                          </div>
+                          <textarea
+                            value={contentInput}
+                            onChange={(e) => setContentInput(e.target.value)}
+                            className="w-full min-h-[400px] max-h-[600px] p-4 bg-muted/50 rounded-lg border border-border text-sm font-mono leading-relaxed text-card-foreground resize-y"
+                            autoFocus
+                          />
+                          <p className="text-xs text-muted-foreground">{t("saveHint")}</p>
+                        </div>
+                      ) : (
+                        <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
+                          <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border bg-muted/50 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-1.5">
+                              <FileText className="w-3.5 h-3.5" />
+                              <span className="font-semibold uppercase tracking-wide">
+                                {t("storedContent")}
+                              </span>
+                              <span className="text-muted-foreground/70">
+                                &middot;{" "}
+                                {selectedDocument.original_text?.length?.toLocaleString() ?? 0}{" "}
+                                chars
+                              </span>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={startEditContent}
+                              className="h-6 px-2 gap-1 text-xs"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              {t("editButton")}
+                            </Button>
+                          </div>
+                          <pre className="p-4 text-[11px] leading-5 text-foreground/80 whitespace-pre-wrap font-mono">
+                            {selectedDocument.original_text}
+                          </pre>
+                        </div>
+                      ))}
 
                     {/* Info cards */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1519,12 +1528,6 @@ export function DocumentsView() {
 
                 {/* Chunks Tab */}
                 <TabsContent value="chunks" className="mt-0">
-                  {currentBank && selectedDocument?.id && (
-                    <InvalidatedFactsSection
-                      bankId={currentBank}
-                      documentId={selectedDocument.id}
-                    />
-                  )}
                   {loadingChunks ? (
                     <div className="flex items-center justify-center py-20">
                       <div className="text-center">
