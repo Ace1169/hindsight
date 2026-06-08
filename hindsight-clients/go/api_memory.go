@@ -741,6 +741,7 @@ type ApiListMemoriesRequest struct {
 	q *string
 	consolidationState *string
 	state *string
+	documentId *string
 	limit *int32
 	offset *int32
 	authorization *string
@@ -763,6 +764,11 @@ func (r ApiListMemoriesRequest) ConsolidationState(consolidationState string) Ap
 
 func (r ApiListMemoriesRequest) State(state string) ApiListMemoriesRequest {
 	r.state = &state
+	return r
+}
+
+func (r ApiListMemoriesRequest) DocumentId(documentId string) ApiListMemoriesRequest {
+	r.documentId = &documentId
 	return r
 }
 
@@ -835,6 +841,9 @@ func (a *MemoryAPIService) ListMemoriesExecute(r ApiListMemoriesRequest) (*ListM
 	}
 	if r.state != nil {
 		parameterAddToHeaderOrQuery(localVarQueryParams, "state", r.state, "form", "")
+	}
+	if r.documentId != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "document_id", r.documentId, "form", "")
 	}
 	if r.limit != nil {
 		parameterAddToHeaderOrQuery(localVarQueryParams, "limit", r.limit, "form", "")

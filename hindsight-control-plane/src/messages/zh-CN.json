@@ -643,7 +643,8 @@
     "importConflictLabel": "当文档已存在时",
     "importConflictSkip": "跳过 — 保留现有文档",
     "importConflictReplace": "替换 — 用导入的覆盖",
-    "importConflictNewId": "两者都保留 — 以新 id 导入"
+    "importConflictNewId": "两者都保留 — 以新 id 导入",
+    "invalidatedFactsTitle": "Invalidated facts"
   },
   "entitiesView": {
     "viewRelations": "关系",

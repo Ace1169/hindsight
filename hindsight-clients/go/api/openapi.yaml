@@ -200,6 +200,14 @@ paths:
         style: form
       - explode: true
         in: query
+        name: document_id
+        required: false
+        schema:
+          nullable: true
+          type: string
+        style: form
+      - explode: true
+        in: query
         name: limit
         required: false
         schema:

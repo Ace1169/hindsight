@@ -3925,6 +3925,10 @@ export type ListMemoriesData = {
      */
     state?: string | null;
     /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
      * Limit
      */
     limit?: number;

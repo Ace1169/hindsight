@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { client, LLMRequestEntry } from "@/lib/api";
@@ -73,6 +73,8 @@ import {
   Activity,
   Download,
   Upload,
+  Ban,
+  RotateCcw,
 } from "lucide-react";
 
 const ITEMS_PER_PAGE = 50;
@@ -349,6 +351,84 @@ function ChunkMemoriesHeader({
           {ft === "observation" ? "Obs" : ft.charAt(0).toUpperCase() + ft.slice(1)}
         </button>
       ))}
+    </div>
+  );
+}
+
+// Document-level audit: facts extracted from this document that were later
+// invalidated (moved to the curation archive, so they no longer appear in the
+// chunk memory views). Each can be restored in place.
+function InvalidatedFactsSection({ bankId, documentId }: { bankId: string; documentId: string }) {
+  const t = useTranslations("documentsView");
+  const tCuration = useTranslations("memoryDetailPanel");
+  const [rows, setRows] = useState<any[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!bankId || !documentId) return;
+    try {
+      const resp: any = await client.listMemories(bankId, {
+        state: "invalidated",
+        documentId,
+        limit: 200,
+      });
+      setRows(resp?.items ?? []);
+    } catch {
+      setRows([]);
+    } finally {
+      setLoaded(true);
+    }
+  }, [bankId, documentId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const restore = async (id: string) => {
+    setRestoringId(id);
+    try {
+      await client.updateMemory(id, bankId, { state: "valid" });
+      await load();
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
+  if (!loaded || rows.length === 0) return null;
+
+  return (
+    <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-2 border-b border-destructive/20">
+        <Ban className="w-3.5 h-3.5 text-destructive" />
+        <span className="text-xs font-bold uppercase text-destructive">
+          {t("invalidatedFactsTitle")} ({rows.length})
+        </span>
+      </div>
+      <div className="divide-y divide-border">
+        {rows.map((row) => (
+          <div key={row.id} className="flex items-start justify-between gap-3 px-4 py-2">
+            <div className="min-w-0">
+              <div className="text-sm text-foreground line-clamp-2">{row.text}</div>
+              {row.invalidation_reason && (
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  {tCuration("curationReasonLabel")}: {row.invalidation_reason}
+                </div>
+              )}
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={restoringId === row.id}
+              onClick={() => restore(row.id)}
+              className="shrink-0 h-7 px-2 text-xs gap-1"
+            >
+              <RotateCcw className="w-3 h-3" />
+              {tCuration("curationRevert")}
+            </Button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -1436,6 +1516,12 @@ export function DocumentsView() {
 
                 {/* Chunks Tab */}
                 <TabsContent value="chunks" className="mt-0">
+                  {currentBank && selectedDocument?.id && (
+                    <InvalidatedFactsSection
+                      bankId={currentBank}
+                      documentId={selectedDocument.id}
+                    />
+                  )}
                   {loadingChunks ? (
                     <div className="flex items-center justify-center py-20">
                       <div className="text-center">

@@ -372,6 +372,49 @@ class TestGuardsAndListing:
         await memory.delete_bank(bank_id, request_context=request_context)
 
     @pytest.mark.asyncio
+    async def test_list_filters_by_document(self, memory: MemoryEngine, request_context: RequestContext):
+        bank_id = f"test-curation-doc-{uuid.uuid4().hex[:8]}"
+        await _ensure_bank(memory, bank_id, request_context)
+        doc_id = f"doc-{uuid.uuid4().hex[:8]}"
+
+        pool = await memory._get_pool()
+        async with pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO documents (id, bank_id) VALUES ($1, $2)", doc_id, bank_id
+            )
+            m_doc = await _insert_memory(conn, memory, bank_id, "Fact from the document.")
+            await _insert_memory(conn, memory, bank_id, "Fact from elsewhere.")
+            await conn.execute(
+                "UPDATE memory_units SET document_id = $1 WHERE id = $2", doc_id, m_doc
+            )
+
+        # Live listing scoped to the document returns only its fact.
+        live = (await memory.list_memory_units(bank_id, document_id=doc_id, request_context=request_context))["items"]
+        assert {i["id"] for i in live} == {str(m_doc)}
+
+        with (
+            patch.object(memory, "submit_async_consolidation", new=AsyncMock()),
+            patch.object(memory, "submit_async_graph_maintenance", new=AsyncMock()),
+        ):
+            await memory.update_memory_unit(bank_id, str(m_doc), state="invalidated", request_context=request_context)
+
+        # Invalidated archive is filterable by document too (carries document_id).
+        scoped = (
+            await memory.list_memory_units(
+                bank_id, state="invalidated", document_id=doc_id, request_context=request_context
+            )
+        )["items"]
+        assert {i["id"] for i in scoped} == {str(m_doc)}
+        other = (
+            await memory.list_memory_units(
+                bank_id, state="invalidated", document_id="nope", request_context=request_context
+            )
+        )["items"]
+        assert other == []
+
+        await memory.delete_bank(bank_id, request_context=request_context)
+
+    @pytest.mark.asyncio
     async def test_recall_excludes_invalidated(self, memory: MemoryEngine, request_context: RequestContext):
         bank_id = f"test-curation-recall-{uuid.uuid4().hex[:8]}"
         await _ensure_bank(memory, bank_id, request_context)

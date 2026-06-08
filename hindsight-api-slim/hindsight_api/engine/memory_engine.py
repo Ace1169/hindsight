@@ -6374,6 +6374,7 @@ class MemoryEngine(MemoryEngineInterface):
         search_query: str | None = None,
         consolidation_state: str | None = None,
         state: str | None = None,
+        document_id: str | None = None,
         limit: int = 100,
         offset: int = 0,
         request_context: "RequestContext",
@@ -6385,9 +6386,10 @@ class MemoryEngine(MemoryEngineInterface):
             bank_id: Filter by bank ID
             fact_type: Filter by fact type (world, experience)
             search_query: Full-text search query (searches text and context fields)
-            state: Optional curation-state filter ('valid' or 'invalidated'). When
-                omitted, both valid and invalidated memories are returned so the
-                invalidated ones remain visible/auditable (e.g. in a document view).
+            document_id: Optional filter to a single source document.
+            state: Optional curation-state filter ('valid' or 'invalidated').
+                Invalidated facts live in a separate archive table; 'invalidated'
+                reads that archive. Omitted/('valid') lists live facts.
             consolidation_state: Optional filter on consolidation state. One of
                 'failed' (consolidation permanently failed and awaiting recovery),
                 'pending' (not yet consolidated, no failure), or
@@ -6428,6 +6430,11 @@ class MemoryEngine(MemoryEngineInterface):
                 param_count += 1
                 query_conditions.append(f"fact_type = ${param_count}")
                 query_params.append(fact_type)
+
+            if document_id:
+                param_count += 1
+                query_conditions.append(f"document_id = ${param_count}")
+                query_params.append(document_id)
 
             if search_query:
                 # Full-text search on text and context fields using ILIKE

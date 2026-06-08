@@ -643,7 +643,8 @@
     "importConflictLabel": "If a document already exists",
     "importConflictSkip": "Skip — keep the existing document",
     "importConflictReplace": "Replace — overwrite with the imported one",
-    "importConflictNewId": "Keep both — import under a new id"
+    "importConflictNewId": "Keep both — import under a new id",
+    "invalidatedFactsTitle": "Invalidated facts"
   },
   "entitiesView": {
     "viewRelations": "Relations",

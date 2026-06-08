@@ -643,7 +643,8 @@
     "importConflictLabel": "當文件已存在時",
     "importConflictSkip": "略過 — 保留現有文件",
     "importConflictReplace": "取代 — 以匯入的覆寫",
-    "importConflictNewId": "兩者都保留 — 以新 id 匯入"
+    "importConflictNewId": "兩者都保留 — 以新 id 匯入",
+    "invalidatedFactsTitle": "Invalidated facts"
   },
   "entitiesView": {
     "viewRelations": "關係",

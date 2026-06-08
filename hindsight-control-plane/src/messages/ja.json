@@ -643,7 +643,8 @@
     "importConflictLabel": "ドキュメントが既に存在する場合",
     "importConflictSkip": "スキップ — 既存のドキュメントを保持",
     "importConflictReplace": "置換 — インポート版で上書き",
-    "importConflictNewId": "両方保持 — 新しい id でインポート"
+    "importConflictNewId": "両方保持 — 新しい id でインポート",
+    "invalidatedFactsTitle": "Invalidated facts"
   },
   "entitiesView": {
     "viewRelations": "関係",

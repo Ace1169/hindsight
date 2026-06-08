@@ -1630,6 +1630,7 @@ class MemoryApi:
         q: Optional[StrictStr] = None,
         consolidation_state: Optional[StrictStr] = None,
         state: Optional[StrictStr] = None,
+        document_id: Optional[StrictStr] = None,
         limit: Optional[StrictInt] = None,
         offset: Optional[StrictInt] = None,
         authorization: Optional[StrictStr] = None,
@@ -1660,6 +1661,8 @@ class MemoryApi:
         :type consolidation_state: str
         :param state:
         :type state: str
+        :param document_id:
+        :type document_id: str
         :param limit:
         :type limit: int
         :param offset:
@@ -1694,6 +1697,7 @@ class MemoryApi:
             q=q,
             consolidation_state=consolidation_state,
             state=state,
+            document_id=document_id,
             limit=limit,
             offset=offset,
             authorization=authorization,
@@ -1726,6 +1730,7 @@ class MemoryApi:
         q: Optional[StrictStr] = None,
         consolidation_state: Optional[StrictStr] = None,
         state: Optional[StrictStr] = None,
+        document_id: Optional[StrictStr] = None,
         limit: Optional[StrictInt] = None,
         offset: Optional[StrictInt] = None,
         authorization: Optional[StrictStr] = None,
@@ -1756,6 +1761,8 @@ class MemoryApi:
         :type consolidation_state: str
         :param state:
         :type state: str
+        :param document_id:
+        :type document_id: str
         :param limit:
         :type limit: int
         :param offset:
@@ -1790,6 +1797,7 @@ class MemoryApi:
             q=q,
             consolidation_state=consolidation_state,
             state=state,
+            document_id=document_id,
             limit=limit,
             offset=offset,
             authorization=authorization,
@@ -1822,6 +1830,7 @@ class MemoryApi:
         q: Optional[StrictStr] = None,
         consolidation_state: Optional[StrictStr] = None,
         state: Optional[StrictStr] = None,
+        document_id: Optional[StrictStr] = None,
         limit: Optional[StrictInt] = None,
         offset: Optional[StrictInt] = None,
         authorization: Optional[StrictStr] = None,
@@ -1852,6 +1861,8 @@ class MemoryApi:
         :type consolidation_state: str
         :param state:
         :type state: str
+        :param document_id:
+        :type document_id: str
         :param limit:
         :type limit: int
         :param offset:
@@ -1886,6 +1897,7 @@ class MemoryApi:
             q=q,
             consolidation_state=consolidation_state,
             state=state,
+            document_id=document_id,
             limit=limit,
             offset=offset,
             authorization=authorization,
@@ -1913,6 +1925,7 @@ class MemoryApi:
         q,
         consolidation_state,
         state,
+        document_id,
         limit,
         offset,
         authorization,
@@ -1955,6 +1968,10 @@ class MemoryApi:
         if state is not None:
             
             _query_params.append(('state', state))
+            
+        if document_id is not None:
+            
+            _query_params.append(('document_id', document_id))
             
         if limit is not None:
             
