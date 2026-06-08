@@ -282,6 +282,46 @@ class TestEdit:
         await memory.delete_bank(bank_id, request_context=request_context)
 
     @pytest.mark.asyncio
+    async def test_edit_fields_dates_facttype_context(
+        self, memory: MemoryEngine, request_context: RequestContext
+    ):
+        bank_id = f"test-curation-editfields-{uuid.uuid4().hex[:8]}"
+        await _ensure_bank(memory, bank_id, request_context)
+
+        pool = await memory._get_pool()
+        async with pool.acquire() as conn:
+            m1 = await _insert_memory(conn, memory, bank_id, "A world fact.", fact_type="world")
+
+        with (
+            patch.object(memory, "submit_async_consolidation", new=AsyncMock()),
+            patch.object(memory, "submit_async_graph_maintenance", new=AsyncMock()),
+        ):
+            result = await memory.update_memory_unit(
+                bank_id,
+                str(m1),
+                context="from a chat",
+                occurred_start="2023-06-01",
+                new_fact_type="experience",
+                request_context=request_context,
+            )
+
+        assert result["type"] == "experience"
+        assert result["context"] == "from a chat"
+        assert result["occurred_start"] is not None and result["occurred_start"].startswith("2023-06-01")
+        async with pool.acquire() as conn:
+            row = dict(
+                await conn.fetchrow(
+                    "SELECT fact_type, context, occurred_start, event_date FROM memory_units WHERE id = $1", m1
+                )
+            )
+            assert row["fact_type"] == "experience"
+            assert row["context"] == "from a chat"
+            assert row["occurred_start"].date().isoformat() == "2023-06-01"
+            assert row["event_date"].date().isoformat() == "2023-06-01", "event_date tracks occurred_start"
+
+        await memory.delete_bank(bank_id, request_context=request_context)
+
+    @pytest.mark.asyncio
     async def test_cannot_edit_invalidated_memory(self, memory: MemoryEngine, request_context: RequestContext):
         bank_id = f"test-curation-editinv-{uuid.uuid4().hex[:8]}"
         await _ensure_bank(memory, bank_id, request_context)

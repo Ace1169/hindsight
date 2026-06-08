@@ -27,9 +27,13 @@ class UpdateMemoryRequest(BaseModel):
     Request model for curating a single memory unit (edit / invalidate / revert).  Provide ``text`` to correct the fact, and/or ``state`` to invalidate ('invalidated') or revert ('valid') it. ``reason`` is optional free text recorded on the memory. At least one of ``text`` or ``state`` must be set. Only world/experience facts can be curated; observations are derived.
     """ # noqa: E501
     text: Optional[StrictStr] = None
+    context: Optional[StrictStr] = None
+    occurred_start: Optional[StrictStr] = None
+    occurred_end: Optional[StrictStr] = None
+    fact_type: Optional[StrictStr] = None
     state: Optional[StrictStr] = None
     reason: Optional[StrictStr] = None
-    __properties: ClassVar[List[str]] = ["text", "state", "reason"]
+    __properties: ClassVar[List[str]] = ["text", "context", "occurred_start", "occurred_end", "fact_type", "state", "reason"]
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -75,6 +79,26 @@ class UpdateMemoryRequest(BaseModel):
         if self.text is None and "text" in self.model_fields_set:
             _dict['text'] = None
 
+        # set to None if context (nullable) is None
+        # and model_fields_set contains the field
+        if self.context is None and "context" in self.model_fields_set:
+            _dict['context'] = None
+
+        # set to None if occurred_start (nullable) is None
+        # and model_fields_set contains the field
+        if self.occurred_start is None and "occurred_start" in self.model_fields_set:
+            _dict['occurred_start'] = None
+
+        # set to None if occurred_end (nullable) is None
+        # and model_fields_set contains the field
+        if self.occurred_end is None and "occurred_end" in self.model_fields_set:
+            _dict['occurred_end'] = None
+
+        # set to None if fact_type (nullable) is None
+        # and model_fields_set contains the field
+        if self.fact_type is None and "fact_type" in self.model_fields_set:
+            _dict['fact_type'] = None
+
         # set to None if state (nullable) is None
         # and model_fields_set contains the field
         if self.state is None and "state" in self.model_fields_set:
@@ -98,6 +122,10 @@ class UpdateMemoryRequest(BaseModel):
 
         _obj = cls.model_validate({
             "text": obj.get("text"),
+            "context": obj.get("context"),
+            "occurred_start": obj.get("occurred_start"),
+            "occurred_end": obj.get("occurred_end"),
+            "fact_type": obj.get("fact_type"),
             "state": obj.get("state"),
             "reason": obj.get("reason")
         })

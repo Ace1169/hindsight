@@ -758,11 +758,27 @@ export class ControlPlaneClient {
   async updateMemory(
     memoryId: string,
     bankId: string,
-    update: { text?: string; state?: "valid" | "invalidated"; reason?: string }
+    update: {
+      text?: string;
+      context?: string;
+      occurredStart?: string;
+      occurredEnd?: string;
+      factType?: "world" | "experience";
+      state?: "valid" | "invalidated";
+      reason?: string;
+    }
   ) {
+    const body: Record<string, unknown> = { bank_id: bankId };
+    if (update.text !== undefined) body.text = update.text;
+    if (update.context !== undefined) body.context = update.context;
+    if (update.occurredStart !== undefined) body.occurred_start = update.occurredStart;
+    if (update.occurredEnd !== undefined) body.occurred_end = update.occurredEnd;
+    if (update.factType !== undefined) body.fact_type = update.factType;
+    if (update.state !== undefined) body.state = update.state;
+    if (update.reason !== undefined) body.reason = update.reason;
     return this.fetchApi(memoryApi(memoryId, bankId), {
       method: "PATCH",
-      body: JSON.stringify({ ...update, bank_id: bankId }),
+      body: JSON.stringify(body),
     });
   }
 

@@ -5695,20 +5695,26 @@ class MemoryEngine(MemoryEngineInterface):
         memory_id: str,
         *,
         text: str | None = None,
+        context: str | None = None,
+        occurred_start: str | None = None,
+        occurred_end: str | None = None,
+        new_fact_type: str | None = None,
         state: str | None = None,
         reason: str | None = None,
         request_context: "RequestContext",
     ) -> dict[str, Any] | None:
-        """Curate a single raw memory unit: edit its text and/or change its state.
+        """Curate a single raw memory unit: edit its fields and/or change its state.
 
         Invalidation keeps the recall hot-path clean by *moving* the row between
         tables rather than flagging it: live facts live in ``memory_units``,
         invalidated ones in ``invalidated_memory_units``. Recall/consolidation/
         graph queries therefore need no state predicate.
 
-        - **Edit** (``text``): replace the fact text, re-embed, drop derived
-          observations + links, and re-consolidate. The prior text is appended to
-          the unit's ``history``.
+        - **Edit** (``text``/``context``/``occurred_start``/``occurred_end``/
+          ``new_fact_type``): correct what the LLM extracted. Re-embeds (text +
+          dates feed the embedding), drops derived observations + links, and
+          re-consolidates. For date/context fields, ``""`` clears to NULL and
+          ``None`` leaves unchanged; ``new_fact_type`` must be world/experience.
         - **Invalidate** (``state='invalidated'``): move the row to the archive
           (cascade-pruning its links/entity associations and re-deriving dependent
           observations). The embedding + an entity-id snapshot travel with it.
@@ -5727,6 +5733,15 @@ class MemoryEngine(MemoryEngineInterface):
             raise ValueError(f"Invalid state '{state}': expected 'valid' or 'invalidated'.")
         if text is not None and not text.strip():
             raise ValueError("text must not be empty.")
+        if new_fact_type is not None and new_fact_type not in ("world", "experience"):
+            raise ValueError(f"Invalid fact_type '{new_fact_type}': expected 'world' or 'experience'.")
+
+        def _parse_edit_date(value: str | None) -> datetime | None:
+            # "" clears to NULL; an ISO date/datetime parses (UTC if naive).
+            if not value:
+                return None
+            dt = datetime.fromisoformat(value)
+            return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
         await self._authenticate_tenant(request_context)
         if self._operation_validator:
@@ -5751,7 +5766,7 @@ class MemoryEngine(MemoryEngineInterface):
         async with acquire_with_retry(backend) as conn:
             async with conn.transaction():
                 live = await conn.fetchrow(
-                    f"SELECT text, fact_type, occurred_start, occurred_end, mentioned_at "
+                    f"SELECT text, context, fact_type, event_date, occurred_start, occurred_end, mentioned_at "
                     f"FROM {mu} WHERE id = $1 AND bank_id = $2",
                     str(memory_uuid),
                     bank_id,
@@ -5767,51 +5782,65 @@ class MemoryEngine(MemoryEngineInterface):
                 if record is None:
                     return None
                 found = True
-                fact_type = record["fact_type"]
-                if fact_type not in ("experience", "world"):
+                current_fact_type = record["fact_type"]
+                if current_fact_type not in ("experience", "world"):
                     raise ValueError(
-                        f"Memory '{memory_id}' is a {fact_type}; only world/experience facts can be curated. "
-                        "Observations are derived and regenerate from their sources."
+                        f"Memory '{memory_id}' is a {current_fact_type}; only world/experience facts can be "
+                        "curated. Observations are derived and regenerate from their sources."
                     )
 
                 collist = await self._memory_unit_columns(conn)
 
-                # --- Edit text (live rows only) ---
-                if text is not None:
+                # --- Edit fields (live rows only): text / context / dates / fact_type ---
+                doing_edit = any(v is not None for v in (text, context, occurred_start, occurred_end, new_fact_type))
+                if doing_edit:
                     if not live:
                         raise ValueError("Cannot edit an invalidated memory; revert it to 'valid' first.")
-                    if text != live["text"]:
-                        ent_rows = await conn.fetch(
-                            f"SELECT e.canonical_name FROM {ue} ue JOIN {ent} e ON ue.entity_id = e.id "
-                            f"WHERE ue.unit_id = $1",
-                            str(memory_uuid),
-                        )
-                        new_emb = await self._reembed_memory_text(
-                            text=text,
-                            occurred_start=live["occurred_start"],
-                            occurred_end=live["occurred_end"],
-                            mentioned_at=live["mentioned_at"],
-                            entities=[r["canonical_name"] for r in ent_rows],
-                        )
-                        await enqueue_relink_victims(conn, bank_id, [memory_id], ops=backend.ops)
-                        await conn.execute(
-                            f"""
-                            UPDATE {mu}
-                            SET text = $3, embedding = $4::vector, consolidated_at = NULL,
-                                consolidation_failed_at = NULL, updated_at = now()
-                            WHERE id = $1 AND bank_id = $2
-                            """,
-                            str(memory_uuid),
-                            bank_id,
-                            text,
-                            new_emb,
-                        )
-                        await conn.execute(
-                            f"DELETE FROM {ml} WHERE from_unit_id = $1 OR to_unit_id = $1", str(memory_uuid)
-                        )
-                        await self._delete_stale_observations_for_memories(conn, bank_id, [memory_id])
-                        need_consolidation = True
-                        need_graph = True
+                    new_text = text if text is not None else live["text"]
+                    new_context = (context or None) if context is not None else live["context"]
+                    new_fact = new_fact_type if new_fact_type is not None else live["fact_type"]
+                    new_occ_start = (
+                        _parse_edit_date(occurred_start) if occurred_start is not None else live["occurred_start"]
+                    )
+                    new_occ_end = _parse_edit_date(occurred_end) if occurred_end is not None else live["occurred_end"]
+                    # event_date (NOT NULL, legacy single date + used by temporal links)
+                    # tracks the occurred start when it's set.
+                    new_event_date = new_occ_start or live["event_date"]
+                    ent_rows = await conn.fetch(
+                        f"SELECT e.canonical_name FROM {ue} ue JOIN {ent} e ON ue.entity_id = e.id "
+                        f"WHERE ue.unit_id = $1",
+                        str(memory_uuid),
+                    )
+                    new_emb = await self._reembed_memory_text(
+                        text=new_text,
+                        occurred_start=new_occ_start,
+                        occurred_end=new_occ_end,
+                        mentioned_at=live["mentioned_at"],
+                        entities=[r["canonical_name"] for r in ent_rows],
+                    )
+                    await enqueue_relink_victims(conn, bank_id, [memory_id], ops=backend.ops)
+                    await conn.execute(
+                        f"""
+                        UPDATE {mu}
+                        SET text = $3, context = $4, fact_type = $5, occurred_start = $6,
+                            occurred_end = $7, event_date = $8, embedding = $9::vector,
+                            consolidated_at = NULL, consolidation_failed_at = NULL, updated_at = now()
+                        WHERE id = $1 AND bank_id = $2
+                        """,
+                        str(memory_uuid),
+                        bank_id,
+                        new_text,
+                        new_context,
+                        new_fact,
+                        new_occ_start,
+                        new_occ_end,
+                        new_event_date,
+                        new_emb,
+                    )
+                    await conn.execute(f"DELETE FROM {ml} WHERE from_unit_id = $1 OR to_unit_id = $1", str(memory_uuid))
+                    await self._delete_stale_observations_for_memories(conn, bank_id, [memory_id])
+                    need_consolidation = True
+                    need_graph = True
 
                 # --- Invalidate: move live → archive ---
                 if state == "invalidated" and live:

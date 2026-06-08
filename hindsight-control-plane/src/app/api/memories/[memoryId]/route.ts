@@ -76,14 +76,22 @@ export async function PATCH(
     }
 
     // Curation fields only; bank_id is a routing param, not part of the body.
-    const { text, state, reason } = body;
+    const { text, context, occurred_start, occurred_end, fact_type, state, reason } = body;
 
     const response = await fetch(
       dataplaneBankUrl(bankId, `/memories/${encodeURIComponent(memoryId)}`),
       {
         method: "PATCH",
         headers: getDataplaneHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ text, state, reason }),
+        body: JSON.stringify({
+          text,
+          context,
+          occurred_start,
+          occurred_end,
+          fact_type,
+          state,
+          reason,
+        }),
       }
     );
 

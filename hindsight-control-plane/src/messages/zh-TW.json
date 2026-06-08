@@ -1253,7 +1253,11 @@
     "curationEdit": "Edit",
     "curationSave": "Save",
     "curationInvalidateTitle": "Invalidate this memory?",
-    "curationInvalidateExplain": "Invalidated memories are removed from recall, consolidation, and the graph, but kept for audit and can be restored anytime."
+    "curationInvalidateExplain": "Invalidated memories are removed from recall, consolidation, and the graph, but kept for audit and can be restored anytime.",
+    "editFieldType": "Type",
+    "editFieldOccurredStart": "Occurred start",
+    "editFieldOccurredEnd": "Occurred end",
+    "editFieldContext": "Context"
   },
   "documentChunkModal": {
     "documentTitle": "文件詳情",

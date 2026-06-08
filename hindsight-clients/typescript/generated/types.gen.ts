@@ -3482,19 +3482,43 @@ export type UpdateMemoryRequest = {
   /**
    * Text
    *
-   * New fact text. Re-embeds the memory, drops its derived observations and links, and triggers re-consolidation. The previous text is preserved in the memory's history.
+   * New fact text. Re-embeds the memory, drops its derived observations and links, and triggers re-consolidation.
    */
   text?: string | null;
   /**
+   * Context
+   *
+   * New context for the fact. '' clears it; omit to leave unchanged.
+   */
+  context?: string | null;
+  /**
+   * Occurred Start
+   *
+   * New occurred-range start (ISO 8601). '' clears it; omit to leave unchanged.
+   */
+  occurred_start?: string | null;
+  /**
+   * Occurred End
+   *
+   * New occurred-range end (ISO 8601). '' clears it; omit to leave unchanged.
+   */
+  occurred_end?: string | null;
+  /**
+   * Fact Type
+   *
+   * Reclassify the fact: 'world' or 'experience'. Omit to leave unchanged.
+   */
+  fact_type?: string | null;
+  /**
    * State
    *
-   * Curation state: 'invalidated' to soft-retire the memory (excluded from recall/consolidation, links and derived observations pruned, embedding dropped) or 'valid' to revert. Reversible.
+   * Curation state: 'invalidated' to soft-retire the memory (excluded from recall/consolidation, links and derived observations pruned, moved to the archive) or 'valid' to revert. Reversible.
    */
   state?: string | null;
   /**
    * Reason
    *
-   * Optional free-text reason recorded on the memory.
+   * Optional free-text reason recorded when invalidating.
    */
   reason?: string | null;
 };

@@ -16,6 +16,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { InvalidateMemoryDialog } from "./invalidate-memory-dialog";
+import { EditMemoryForm, type EditMemoryFields } from "./edit-memory-form";
 import { DocumentChunkModal } from "./document-chunk-modal";
 import { MemoryDetailModal } from "./memory-detail-modal";
 import { TraceDialog } from "./llm-requests-view";
@@ -181,7 +182,6 @@ export function MemoryDetailPanel({
   const [curating, setCurating] = useState(false);
   const [askingReason, setAskingReason] = useState(false);
   const [editingText, setEditingText] = useState(false);
-  const [textInput, setTextInput] = useState("");
   const [savingText, setSavingText] = useState(false);
 
   // Fetch full memory data when panel opens
@@ -272,12 +272,18 @@ export function MemoryDetailPanel({
 
   // Edit this fact's text (world/experience only). Re-embeds + re-derives its
   // observations server-side; the previous text is kept in history.
-  const handleSaveText = async () => {
+  const handleSaveEdit = async (fields: EditMemoryFields) => {
     const id = displayMemory?.id || displayMemory?.node_id;
-    if (!id || !bankId || savingText || !textInput.trim()) return;
+    if (!id || !bankId || savingText) return;
     setSavingText(true);
     try {
-      await client.updateMemory(id, bankId, { text: textInput.trim() });
+      await client.updateMemory(id, bankId, {
+        text: fields.text,
+        context: fields.context,
+        occurredStart: fields.occurredStart,
+        occurredEnd: fields.occurredEnd,
+        factType: fields.factType,
+      });
       const refreshed = await client.getMemory(id, bankId);
       setFullMemory(refreshed);
       setEditingText(false);
@@ -318,6 +324,13 @@ export function MemoryDetailPanel({
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               <span className="ml-2 text-muted-foreground">{t("loadingDetails")}</span>
             </div>
+          ) : editingText ? (
+            <EditMemoryForm
+              memory={displayMemory}
+              busy={savingText}
+              onCancel={() => setEditingText(false)}
+              onSave={handleSaveEdit}
+            />
           ) : (
             <div className="space-y-5">
               {/* Text */}
@@ -326,57 +339,21 @@ export function MemoryDetailPanel({
                   <div className="text-xs font-bold text-muted-foreground uppercase">
                     {t("sectionFullText")}
                   </div>
-                  {canCurate && !isInvalidated && !editingText && (
+                  {canCurate && !isInvalidated && (
                     <Button
                       variant="ghost"
                       size="sm"
                       className="h-6 px-2 gap-1 text-xs"
-                      onClick={() => {
-                        setTextInput(displayMemory.text);
-                        setEditingText(true);
-                      }}
+                      onClick={() => setEditingText(true)}
                     >
                       <Pencil className="h-3 w-3" />
                       {t("curationEdit")}
                     </Button>
                   )}
                 </div>
-                {editingText ? (
-                  <div className="space-y-2">
-                    <textarea
-                      value={textInput}
-                      onChange={(e) => setTextInput(e.target.value)}
-                      className="w-full min-h-[100px] p-3 bg-muted/50 rounded-lg border border-border text-sm leading-relaxed text-card-foreground resize-y"
-                      autoFocus
-                    />
-                    <div className="flex items-center justify-end gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={savingText}
-                        onClick={() => setEditingText(false)}
-                      >
-                        {t("curationCancel")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        disabled={savingText || !textInput.trim()}
-                        onClick={handleSaveText}
-                      >
-                        {savingText ? (
-                          <span className="animate-spin mr-1.5">⏳</span>
-                        ) : (
-                          <Check className="h-3.5 w-3.5 mr-1.5" />
-                        )}
-                        {t("curationSave")}
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-sm whitespace-pre-wrap leading-relaxed text-foreground">
-                    {displayMemory.text}
-                  </div>
-                )}
+                <div className="text-sm whitespace-pre-wrap leading-relaxed text-foreground">
+                  {displayMemory.text}
+                </div>
               </div>
 
               {/* Curation: state badge + invalidate/revert (raw facts only) */}

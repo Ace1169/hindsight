@@ -7536,6 +7536,18 @@ components:
         text:
           nullable: true
           type: string
+        context:
+          nullable: true
+          type: string
+        occurred_start:
+          nullable: true
+          type: string
+        occurred_end:
+          nullable: true
+          type: string
+        fact_type:
+          nullable: true
+          type: string
         state:
           nullable: true
           type: string

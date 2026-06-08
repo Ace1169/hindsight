@@ -20,6 +20,10 @@ var _ MappedNullable = &UpdateMemoryRequest{}
 // UpdateMemoryRequest Request model for curating a single memory unit (edit / invalidate / revert).  Provide ``text`` to correct the fact, and/or ``state`` to invalidate ('invalidated') or revert ('valid') it. ``reason`` is optional free text recorded on the memory. At least one of ``text`` or ``state`` must be set. Only world/experience facts can be curated; observations are derived.
 type UpdateMemoryRequest struct {
 	Text NullableString `json:"text,omitempty"`
+	Context NullableString `json:"context,omitempty"`
+	OccurredStart NullableString `json:"occurred_start,omitempty"`
+	OccurredEnd NullableString `json:"occurred_end,omitempty"`
+	FactType NullableString `json:"fact_type,omitempty"`
 	State NullableString `json:"state,omitempty"`
 	Reason NullableString `json:"reason,omitempty"`
 }
@@ -81,6 +85,174 @@ func (o *UpdateMemoryRequest) SetTextNil() {
 // UnsetText ensures that no value is present for Text, not even an explicit nil
 func (o *UpdateMemoryRequest) UnsetText() {
 	o.Text.Unset()
+}
+
+// GetContext returns the Context field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *UpdateMemoryRequest) GetContext() string {
+	if o == nil || IsNil(o.Context.Get()) {
+		var ret string
+		return ret
+	}
+	return *o.Context.Get()
+}
+
+// GetContextOk returns a tuple with the Context field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *UpdateMemoryRequest) GetContextOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.Context.Get(), o.Context.IsSet()
+}
+
+// HasContext returns a boolean if a field has been set.
+func (o *UpdateMemoryRequest) HasContext() bool {
+	if o != nil && o.Context.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetContext gets a reference to the given NullableString and assigns it to the Context field.
+func (o *UpdateMemoryRequest) SetContext(v string) {
+	o.Context.Set(&v)
+}
+// SetContextNil sets the value for Context to be an explicit nil
+func (o *UpdateMemoryRequest) SetContextNil() {
+	o.Context.Set(nil)
+}
+
+// UnsetContext ensures that no value is present for Context, not even an explicit nil
+func (o *UpdateMemoryRequest) UnsetContext() {
+	o.Context.Unset()
+}
+
+// GetOccurredStart returns the OccurredStart field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *UpdateMemoryRequest) GetOccurredStart() string {
+	if o == nil || IsNil(o.OccurredStart.Get()) {
+		var ret string
+		return ret
+	}
+	return *o.OccurredStart.Get()
+}
+
+// GetOccurredStartOk returns a tuple with the OccurredStart field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *UpdateMemoryRequest) GetOccurredStartOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.OccurredStart.Get(), o.OccurredStart.IsSet()
+}
+
+// HasOccurredStart returns a boolean if a field has been set.
+func (o *UpdateMemoryRequest) HasOccurredStart() bool {
+	if o != nil && o.OccurredStart.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetOccurredStart gets a reference to the given NullableString and assigns it to the OccurredStart field.
+func (o *UpdateMemoryRequest) SetOccurredStart(v string) {
+	o.OccurredStart.Set(&v)
+}
+// SetOccurredStartNil sets the value for OccurredStart to be an explicit nil
+func (o *UpdateMemoryRequest) SetOccurredStartNil() {
+	o.OccurredStart.Set(nil)
+}
+
+// UnsetOccurredStart ensures that no value is present for OccurredStart, not even an explicit nil
+func (o *UpdateMemoryRequest) UnsetOccurredStart() {
+	o.OccurredStart.Unset()
+}
+
+// GetOccurredEnd returns the OccurredEnd field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *UpdateMemoryRequest) GetOccurredEnd() string {
+	if o == nil || IsNil(o.OccurredEnd.Get()) {
+		var ret string
+		return ret
+	}
+	return *o.OccurredEnd.Get()
+}
+
+// GetOccurredEndOk returns a tuple with the OccurredEnd field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *UpdateMemoryRequest) GetOccurredEndOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.OccurredEnd.Get(), o.OccurredEnd.IsSet()
+}
+
+// HasOccurredEnd returns a boolean if a field has been set.
+func (o *UpdateMemoryRequest) HasOccurredEnd() bool {
+	if o != nil && o.OccurredEnd.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetOccurredEnd gets a reference to the given NullableString and assigns it to the OccurredEnd field.
+func (o *UpdateMemoryRequest) SetOccurredEnd(v string) {
+	o.OccurredEnd.Set(&v)
+}
+// SetOccurredEndNil sets the value for OccurredEnd to be an explicit nil
+func (o *UpdateMemoryRequest) SetOccurredEndNil() {
+	o.OccurredEnd.Set(nil)
+}
+
+// UnsetOccurredEnd ensures that no value is present for OccurredEnd, not even an explicit nil
+func (o *UpdateMemoryRequest) UnsetOccurredEnd() {
+	o.OccurredEnd.Unset()
+}
+
+// GetFactType returns the FactType field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *UpdateMemoryRequest) GetFactType() string {
+	if o == nil || IsNil(o.FactType.Get()) {
+		var ret string
+		return ret
+	}
+	return *o.FactType.Get()
+}
+
+// GetFactTypeOk returns a tuple with the FactType field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *UpdateMemoryRequest) GetFactTypeOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.FactType.Get(), o.FactType.IsSet()
+}
+
+// HasFactType returns a boolean if a field has been set.
+func (o *UpdateMemoryRequest) HasFactType() bool {
+	if o != nil && o.FactType.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetFactType gets a reference to the given NullableString and assigns it to the FactType field.
+func (o *UpdateMemoryRequest) SetFactType(v string) {
+	o.FactType.Set(&v)
+}
+// SetFactTypeNil sets the value for FactType to be an explicit nil
+func (o *UpdateMemoryRequest) SetFactTypeNil() {
+	o.FactType.Set(nil)
+}
+
+// UnsetFactType ensures that no value is present for FactType, not even an explicit nil
+func (o *UpdateMemoryRequest) UnsetFactType() {
+	o.FactType.Unset()
 }
 
 // GetState returns the State field value if set, zero value otherwise (both if not set or set to explicit null).
@@ -179,6 +351,18 @@ func (o UpdateMemoryRequest) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
 	if o.Text.IsSet() {
 		toSerialize["text"] = o.Text.Get()
+	}
+	if o.Context.IsSet() {
+		toSerialize["context"] = o.Context.Get()
+	}
+	if o.OccurredStart.IsSet() {
+		toSerialize["occurred_start"] = o.OccurredStart.Get()
+	}
+	if o.OccurredEnd.IsSet() {
+		toSerialize["occurred_end"] = o.OccurredEnd.Get()
+	}
+	if o.FactType.IsSet() {
+		toSerialize["fact_type"] = o.FactType.Get()
 	}
 	if o.State.IsSet() {
 		toSerialize["state"] = o.State.Get()

@@ -1410,26 +1410,46 @@ class UpdateMemoryRequest(BaseModel):
     text: str | None = Field(
         default=None,
         description="New fact text. Re-embeds the memory, drops its derived "
-        "observations and links, and triggers re-consolidation. The previous "
-        "text is preserved in the memory's history.",
+        "observations and links, and triggers re-consolidation.",
+    )
+    context: str | None = Field(
+        default=None,
+        description="New context for the fact. '' clears it; omit to leave unchanged.",
+    )
+    occurred_start: str | None = Field(
+        default=None,
+        description="New occurred-range start (ISO 8601). '' clears it; omit to leave unchanged.",
+    )
+    occurred_end: str | None = Field(
+        default=None,
+        description="New occurred-range end (ISO 8601). '' clears it; omit to leave unchanged.",
+    )
+    fact_type: str | None = Field(
+        default=None,
+        description="Reclassify the fact: 'world' or 'experience'. Omit to leave unchanged.",
     )
     state: str | None = Field(
         default=None,
         description="Curation state: 'invalidated' to soft-retire the memory "
         "(excluded from recall/consolidation, links and derived observations "
-        "pruned, embedding dropped) or 'valid' to revert. Reversible.",
+        "pruned, moved to the archive) or 'valid' to revert. Reversible.",
     )
     reason: str | None = Field(
         default=None,
-        description="Optional free-text reason recorded on the memory.",
+        description="Optional free-text reason recorded when invalidating.",
     )
 
     @model_validator(mode="after")
-    def _require_text_or_state(self) -> "UpdateMemoryRequest":
-        if self.text is None and self.state is None:
-            raise ValueError("Provide at least one of 'text' or 'state'.")
+    def _require_an_edit(self) -> "UpdateMemoryRequest":
+        if all(
+            v is None
+            for v in (self.text, self.context, self.occurred_start, self.occurred_end, self.fact_type, self.state)
+        ):
+            raise ValueError("Provide at least one field to update.")
         if self.state is not None and self.state not in ("valid", "invalidated"):
             raise ValueError("state must be 'valid' or 'invalidated'.")
+        if self.fact_type is not None and self.fact_type not in ("world", "experience"):
+            raise ValueError("fact_type must be 'world' or 'experience'.")
         return self
 
 
@@ -3307,6 +3327,10 @@ def _register_routes(app: FastAPI):
                 bank_id=bank_id,
                 memory_id=memory_id,
                 text=request.text,
+                context=request.context,
+                occurred_start=request.occurred_start,
+                occurred_end=request.occurred_end,
+                new_fact_type=request.fact_type,
                 state=request.state,
                 reason=request.reason,
                 request_context=request_context,
