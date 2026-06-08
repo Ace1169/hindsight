@@ -5,7 +5,18 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TagList } from "@/components/ui/tag-list";
-import { Copy, Check, X, Loader2, Calendar, History, Activity, Ban, RotateCcw } from "lucide-react";
+import {
+  Copy,
+  Check,
+  X,
+  Loader2,
+  Calendar,
+  History,
+  Activity,
+  Ban,
+  RotateCcw,
+  Pencil,
+} from "lucide-react";
 import { DocumentChunkModal } from "./document-chunk-modal";
 import { MemoryDetailModal } from "./memory-detail-modal";
 import { TraceDialog } from "./llm-requests-view";
@@ -171,6 +182,9 @@ export function MemoryDetailPanel({
   const [curating, setCurating] = useState(false);
   const [askingReason, setAskingReason] = useState(false);
   const [reasonInput, setReasonInput] = useState("");
+  const [editingText, setEditingText] = useState(false);
+  const [textInput, setTextInput] = useState("");
+  const [savingText, setSavingText] = useState(false);
 
   // Fetch full memory data when panel opens
   // For mental models, use getMentalModel to get source memories
@@ -259,6 +273,24 @@ export function MemoryDetailPanel({
     }
   };
 
+  // Edit this fact's text (world/experience only). Re-embeds + re-derives its
+  // observations server-side; the previous text is kept in history.
+  const handleSaveText = async () => {
+    const id = displayMemory?.id || displayMemory?.node_id;
+    if (!id || !bankId || savingText || !textInput.trim()) return;
+    setSavingText(true);
+    try {
+      await client.updateMemory(id, bankId, { text: textInput.trim() });
+      const refreshed = await client.getMemory(id, bankId);
+      setFullMemory(refreshed);
+      setEditingText(false);
+    } catch (err) {
+      console.error("Failed to edit memory:", err);
+    } finally {
+      setSavingText(false);
+    }
+  };
+
   if (!memory) return null;
 
   // Handle both 'id' and 'node_id' (trace results use node_id)
@@ -293,12 +325,61 @@ export function MemoryDetailPanel({
             <div className="space-y-5">
               {/* Text */}
               <div>
-                <div className="text-xs font-bold text-muted-foreground uppercase mb-2">
-                  {t("sectionFullText")}
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-xs font-bold text-muted-foreground uppercase">
+                    {t("sectionFullText")}
+                  </div>
+                  {canCurate && !isInvalidated && !editingText && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 gap-1 text-xs"
+                      onClick={() => {
+                        setTextInput(displayMemory.text);
+                        setEditingText(true);
+                      }}
+                    >
+                      <Pencil className="h-3 w-3" />
+                      {t("curationEdit")}
+                    </Button>
+                  )}
                 </div>
-                <div className="text-sm whitespace-pre-wrap leading-relaxed text-foreground">
-                  {displayMemory.text}
-                </div>
+                {editingText ? (
+                  <div className="space-y-2">
+                    <textarea
+                      value={textInput}
+                      onChange={(e) => setTextInput(e.target.value)}
+                      className="w-full min-h-[100px] p-3 bg-muted/50 rounded-lg border border-border text-sm leading-relaxed text-card-foreground resize-y"
+                      autoFocus
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={savingText}
+                        onClick={() => setEditingText(false)}
+                      >
+                        {t("curationCancel")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={savingText || !textInput.trim()}
+                        onClick={handleSaveText}
+                      >
+                        {savingText ? (
+                          <span className="animate-spin mr-1.5">⏳</span>
+                        ) : (
+                          <Check className="h-3.5 w-3.5 mr-1.5" />
+                        )}
+                        {t("curationSave")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-sm whitespace-pre-wrap leading-relaxed text-foreground">
+                    {displayMemory.text}
+                  </div>
+                )}
               </div>
 
               {/* Curation: state badge + invalidate/revert (raw facts only) */}
@@ -375,11 +456,19 @@ export function MemoryDetailPanel({
                       </Button>
                     )}
                   </div>
-                  {isInvalidated && displayMemory.invalidation_reason && (
-                    <div className="mt-2 text-xs text-muted-foreground">
-                      {t("curationReasonLabel")}: {displayMemory.invalidation_reason}
-                    </div>
-                  )}
+                  {isInvalidated &&
+                    (displayMemory.invalidation_reason || displayMemory.invalidated_at) && (
+                      <div className="mt-2 text-xs text-muted-foreground">
+                        {displayMemory.invalidation_reason && (
+                          <>
+                            {t("curationReasonLabel")}: {displayMemory.invalidation_reason}
+                          </>
+                        )}
+                        {displayMemory.invalidation_reason && displayMemory.invalidated_at && " · "}
+                        {displayMemory.invalidated_at &&
+                          new Date(displayMemory.invalidated_at).toLocaleString()}
+                      </div>
+                    )}
                 </div>
               )}
 

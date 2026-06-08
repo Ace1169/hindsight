@@ -6,7 +6,6 @@ These tests cover the move semantics, lossless revert (incl. entity
 associations), edit, the guards, listing, and recall exclusion.
 """
 
-import json
 import uuid
 from unittest.mock import AsyncMock, patch
 
@@ -246,7 +245,7 @@ class TestInvalidate:
 
 class TestEdit:
     @pytest.mark.asyncio
-    async def test_edit_changes_text_records_history_and_rederives(
+    async def test_edit_changes_text_and_rederives(
         self, memory: MemoryEngine, request_context: RequestContext
     ):
         bank_id = f"test-curation-edit-{uuid.uuid4().hex[:8]}"
@@ -274,13 +273,10 @@ class TestEdit:
         async with pool.acquire() as conn:
             assert await _in_live(conn, m1), "edited row stays live"
             row = dict(
-                await conn.fetchrow("SELECT text, consolidated_at, history FROM memory_units WHERE id = $1", m1)
+                await conn.fetchrow("SELECT text, consolidated_at FROM memory_units WHERE id = $1", m1)
             )
             assert row["text"] == "The user visited Paris in 2023."
-            assert row["consolidated_at"] is None
-            history = row["history"]
-            history = json.loads(history) if isinstance(history, str) else history
-            assert any(h.get("previous_text") == "The assistant visited Paris in 2023." for h in history)
+            assert row["consolidated_at"] is None, "edited memory re-consolidates"
             assert str(obs_id) not in await _obs_ids(conn, bank_id), "stale observation re-derived"
 
         await memory.delete_bank(bank_id, request_context=request_context)

@@ -1249,7 +1249,9 @@
     "curationReasonLabel": "Reason",
     "curationInvalidateError": "Failed to update memory",
     "curationReasonPlaceholder": "Reason (optional)",
-    "curationCancel": "Cancel"
+    "curationCancel": "Cancel",
+    "curationEdit": "Edit",
+    "curationSave": "Save"
   },
   "documentChunkModal": {
     "documentTitle": "Dokumentdetails",

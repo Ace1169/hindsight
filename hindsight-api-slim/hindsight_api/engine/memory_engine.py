@@ -5793,29 +5793,18 @@ class MemoryEngine(MemoryEngineInterface):
                             mentioned_at=live["mentioned_at"],
                             entities=[r["canonical_name"] for r in ent_rows],
                         )
-                        edit_entry = json.dumps(
-                            [
-                                {
-                                    "previous_text": live["text"],
-                                    "edited_at": datetime.now(UTC).isoformat(),
-                                    "reason": reason,
-                                }
-                            ]
-                        )
                         await enqueue_relink_victims(conn, bank_id, [memory_id], ops=backend.ops)
                         await conn.execute(
                             f"""
                             UPDATE {mu}
                             SET text = $3, embedding = $4::vector, consolidated_at = NULL,
-                                consolidation_failed_at = NULL,
-                                history = COALESCE(history, '[]'::jsonb) || $5::jsonb, updated_at = now()
+                                consolidation_failed_at = NULL, updated_at = now()
                             WHERE id = $1 AND bank_id = $2
                             """,
                             str(memory_uuid),
                             bank_id,
                             text,
                             new_emb,
-                            edit_entry,
                         )
                         await conn.execute(
                             f"DELETE FROM {ml} WHERE from_unit_id = $1 OR to_unit_id = $1", str(memory_uuid)

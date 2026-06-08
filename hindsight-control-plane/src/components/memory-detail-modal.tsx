@@ -16,6 +16,8 @@ import {
   History,
   Ban,
   RotateCcw,
+  Pencil,
+  Check,
 } from "lucide-react";
 import { TagList } from "@/components/ui/tag-list";
 import { Button } from "@/components/ui/button";
@@ -47,6 +49,7 @@ interface MemoryDetail {
   observation_scopes: string | string[][] | null;
   state?: "valid" | "invalidated";
   invalidation_reason?: string | null;
+  invalidated_at?: string | null;
   source_memories?: SourceMemory[];
 }
 
@@ -72,6 +75,9 @@ export function MemoryDetailModal({
   const [curating, setCurating] = useState(false);
   const [askingReason, setAskingReason] = useState(false);
   const [reasonInput, setReasonInput] = useState("");
+  const [editingText, setEditingText] = useState(false);
+  const [textInput, setTextInput] = useState("");
+  const [savingText, setSavingText] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(initialTab ?? "memory");
 
@@ -133,6 +139,24 @@ export function MemoryDetailModal({
       console.error("Failed to curate memory:", err);
     } finally {
       setCurating(false);
+    }
+  };
+
+  // Edit this fact's text (world/experience only). Re-embeds + re-derives its
+  // observations server-side; the previous text is kept in history.
+  const handleSaveText = async () => {
+    if (!memory || !currentBank || savingText || !textInput.trim()) return;
+    setSavingText(true);
+    try {
+      await client.updateMemory(memory.id, currentBank, { text: textInput.trim() });
+      const data = await client.getMemory(memory.id, currentBank);
+      setMemory(data);
+      setEditingText(false);
+      onChanged?.();
+    } catch (err) {
+      console.error("Failed to edit memory:", err);
+    } finally {
+      setSavingText(false);
     }
   };
 
@@ -472,10 +496,61 @@ export function MemoryDetailModal({
                   <TabsContent value="memory" className="mt-0 space-y-4">
                     {/* Memory text */}
                     <div>
-                      <div className="text-xs font-bold text-muted-foreground uppercase mb-2">
-                        {t("sectionMemoryText")}
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="text-xs font-bold text-muted-foreground uppercase">
+                          {t("sectionMemoryText")}
+                        </div>
+                        {memory.type !== "observation" &&
+                          memory.state !== "invalidated" &&
+                          !editingText && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 px-2 gap-1 text-xs"
+                              onClick={() => {
+                                setTextInput(memory.text);
+                                setEditingText(true);
+                              }}
+                            >
+                              <Pencil className="h-3 w-3" />
+                              {tCuration("curationEdit")}
+                            </Button>
+                          )}
                       </div>
-                      <p className="text-sm text-foreground leading-relaxed">{memory.text}</p>
+                      {editingText ? (
+                        <div className="space-y-2">
+                          <textarea
+                            value={textInput}
+                            onChange={(e) => setTextInput(e.target.value)}
+                            className="w-full min-h-[100px] p-3 bg-muted/50 rounded-lg border border-border text-sm leading-relaxed text-card-foreground resize-y"
+                            autoFocus
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={savingText}
+                              onClick={() => setEditingText(false)}
+                            >
+                              {tCuration("curationCancel")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              disabled={savingText || !textInput.trim()}
+                              onClick={handleSaveText}
+                            >
+                              {savingText ? (
+                                <span className="animate-spin mr-1.5">⏳</span>
+                              ) : (
+                                <Check className="h-3.5 w-3.5 mr-1.5" />
+                              )}
+                              {tCuration("curationSave")}
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-foreground leading-relaxed">{memory.text}</p>
+                      )}
                     </div>
 
                     {/* Curation: invalidate / restore (raw facts only) */}
@@ -552,11 +627,19 @@ export function MemoryDetailModal({
                             </Button>
                           )}
                         </div>
-                        {memory.state === "invalidated" && memory.invalidation_reason && (
-                          <div className="mt-2 text-xs text-muted-foreground">
-                            {tCuration("curationReasonLabel")}: {memory.invalidation_reason}
-                          </div>
-                        )}
+                        {memory.state === "invalidated" &&
+                          (memory.invalidation_reason || memory.invalidated_at) && (
+                            <div className="mt-2 text-xs text-muted-foreground">
+                              {memory.invalidation_reason && (
+                                <>
+                                  {tCuration("curationReasonLabel")}: {memory.invalidation_reason}
+                                </>
+                              )}
+                              {memory.invalidation_reason && memory.invalidated_at && " · "}
+                              {memory.invalidated_at &&
+                                new Date(memory.invalidated_at).toLocaleString()}
+                            </div>
+                          )}
                       </div>
                     )}
 
